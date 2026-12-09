@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recomeço · Devocionais</title>
+<meta name="theme-color" content="#2a1f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recomeço">
+<link rel="manifest" href="manifest-membros.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="app.css">
+<style>
+  body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .welcome{text-align:center;padding:20px 6px}
+  .welcome img{width:130px;height:130px;border-radius:50%;box-shadow:0 8px 30px rgba(42,31,23,.25)}
+  .welcome h1{font:400 34px/1 var(--head);letter-spacing:.05em;margin:16px 0 6px}
+  .big-check{width:100%;min-height:58px;font-size:18px}
+  .back{background:none;border:0;color:var(--amber);font-weight:700;padding:6px 0;margin-bottom:6px;font-size:15px}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="icons/icon-192.png" alt="">
+  <div class="t"><small>CÉLULA RECOMEÇO · EVANGELHO PLENO</small><b>DEVOCIONAIS</b></div>
+</header>
+<main id="view"><div class="card empty">Carregando…</div></main>
+<div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
+
+<script src="biblia.js"></script>
+<script type="module" src="membros.js"></script>
+<script>
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

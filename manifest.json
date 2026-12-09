@@ -3,6 +3,7 @@
   "short_name": "Recomeço",
   "description": "Gestão da Célula Recomeço · Igreja do Evangelho Pleno de Paragominas",
   "lang": "pt-BR",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
