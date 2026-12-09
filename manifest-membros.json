@@ -1,7 +1,7 @@
 {
-  "name": "Recomeço · Devocionais",
-  "short_name": "Devocionais",
-  "description": "Devocionais da Célula Recomeço · Igreja do Evangelho Pleno de Paragominas",
+  "name": "Recomeço · Área do Membro",
+  "short_name": "Recomeço",
+  "description": "Área do membro da Célula Recomeço · Igreja do Evangelho Pleno de Paragominas",
   "lang": "pt-BR",
   "id": "./membros.html",
   "start_url": "./membros.html",

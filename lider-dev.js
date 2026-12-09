@@ -1,9 +1,9 @@
-// Aba "Devocional" do app do líder: criar devocionais, código de acesso e acompanhar quem concluiu.
+// Aba "Publicar" do app do líder: mural de avisos, informações da célula, devocionais e acesso dos irmãos.
 // Usa as funções globais do app (sheet, closeSheet, toast, esc, fmt, today, render, tab).
 import { quandoLogar, entrarGoogle, sair, db, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, serverTimestamp,
   diaLiberado, diaDeHoje } from './fb.js';
 
-const S = { user: null, lider: null, carregando: false, erro: '', acesso: '', devs: [], membros: [], edit: null };
+const S = { user: null, lider: null, carregando: false, erro: '', acesso: '', devs: [], membros: [], avisos: [], info: {}, edit: null };
 const LINK = new URL('membros.html', location.href).href;
 const CAMPOS = [['tema', 'Tema do dia'], ['versiculo', 'Versículo (texto)'], ['leitura', 'Referência bíblica'], ['reflexao', 'Reflexão'], ['oracao', 'Oração'], ['desafio', 'Desafio / prática']];
 const novoDia = () => ({ tema: '', versiculo: '', leitura: '', reflexao: '', oracao: '', desafio: '' });
@@ -25,7 +25,12 @@ async function carregar() {
     S.devs = ds.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.inicio || '').localeCompare(a.inicio || ''));
     const ms = await getDocs(collection(db, 'membros_app'));
     S.membros = ms.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+    const av = await getDocs(collection(db, 'avisos'));
+    S.avisos = av.docs.map(d => ({ id: d.id, ...d.data() }));
+    const inf = await getDoc(doc(db, 'publico', 'celula'));
+    S.info = inf.exists() ? inf.data() : {};
     S.erro = '';
+    if (!inf.exists()) sincronizar();
   } catch (e) {
     if (e.code === 'permission-denied') S.lider = false;
     else S.erro = 'Não foi possível conectar. Verifique a internet e tente de novo.';
@@ -45,8 +50,8 @@ function situacao(d) {
 function renderTab() {
   if (!S.user || S.user.isAnonymous) return `
     <div class="card stack">
-      <h3 class="sec-title" style="margin:0">Devocionais da célula</h3>
-      <div class="muted">Aqui você cria devocionais que todos os irmãos recebem no celular, e acompanha quem concluiu cada dia.</div>
+      <h3 class="sec-title" style="margin:0">Área dos irmãos</h3>
+      <div class="muted">Aqui você publica avisos, eventos, informações da célula e devocionais que todos os irmãos recebem no celular, e acompanha quem concluiu cada dia.</div>
       <div class="muted">Para isso, entre uma vez com a sua conta Google de líder.</div>
       <button class="btn block dark" onclick="devTab.login()">Entrar com Google</button>
     </div>`;
@@ -58,12 +63,31 @@ function renderTab() {
   const card = d => { const s = situacao(d); return `<button class="item" style="display:block" onclick="devTab.abrir('${d.id}')">
       <div class="row"><b class="grow ellipsis">${esc(d.titulo)}</b><span class="badge ${s.c}">${s.t}</span></div>
       <div class="muted" style="margin-top:4px">${(d.dias || []).length} dias · início ${fmt(d.inicio)}</div></button>`; };
+  const h = today();
+  const avs = [...S.avisos].sort(ordemAvisos);
+  const cardAv = a => { const passado = a.data && a.data < h; return `<button class="item" style="display:block${passado ? ';opacity:.55' : ''}" onclick="devTab.aviso('${a.id}')">
+      <div class="row"><b class="grow ellipsis">${a.fixado ? '📌 ' : ''}${esc(a.titulo)}</b>${a.data ? `<span class="badge ${passado ? '' : 'warn'}">${fmt(a.data).slice(0, 5)}${a.hora ? ' · ' + esc(a.hora) : ''}</span>` : ''}</div>
+      ${a.texto ? `<div class="muted ellipsis" style="margin-top:2px">${esc(a.texto)}</div>` : ''}</button>`; };
+  const I = S.info || {};
   return `
-    <button class="btn block" onclick="devTab.novo()">+ Criar devocional</button>
-    <h3 class="sec-title">Em andamento</h3>
+    <div class="card muted" style="margin-bottom:12px">Tudo que você publicar aqui aparece na <b>área dos irmãos</b>. <a href="${LINK}" target="_blank" rel="noopener" style="color:var(--amber);font-weight:700">Ver como eles veem →</a></div>
+    <h3 class="sec-title" style="margin-top:0">Mural de avisos e eventos</h3>
+    <button class="btn block" onclick="devTab.aviso()">+ Novo aviso ou evento</button>
+    <div style="margin-top:10px">${avs.length ? avs.map(cardAv).join('') : `<div class="card empty">Nenhum aviso publicado.</div>`}</div>
+
+    <h3 class="sec-title">Devocionais</h3>
+    <button class="btn block light" onclick="devTab.novo()">+ Criar devocional</button>
+    <div style="height:10px"></div>
     ${ativos.length ? ativos.map(card).join('') : `<div class="card empty"><b>Nenhum devocional ainda</b>Toque em “Criar devocional”. Você pode colar um texto pronto e o app separa os dias sozinho.</div>`}
-    ${arq.length ? `<h3 class="sec-title">Arquivados</h3>${arq.map(card).join('')}` : ''}
-    <h3 class="sec-title">Acesso dos membros</h3>
+    ${arq.length ? `<details style="margin-top:8px"><summary class="tiny" style="cursor:pointer">Arquivados (${arq.length})</summary>${arq.map(card).join('')}</details>` : ''}
+
+    <h3 class="sec-title">Informações da célula</h3>
+    <button class="item" style="display:block" onclick="devTab.info()">
+      <div class="row"><b class="grow">${esc(I.nome || 'Célula Recomeço')}</b><span class="badge">Editar</span></div>
+      <div class="muted" style="margin-top:4px">${I.sobre ? esc(I.sobre).slice(0, 90) + (I.sobre.length > 90 ? '…' : '') : 'Adicione uma apresentação, endereço, mapa e contato do líder.'}</div>
+    </button>
+
+    <h3 class="sec-title">Acesso dos irmãos</h3>
     <div class="card stack">
       ${S.acesso ? `<div class="muted">Os irmãos entram com este código:</div><div class="code">${esc(S.acesso)}</div>
         <div class="btns"><button class="btn wa" onclick="devTab.convite()">Enviar convite</button><button class="btn ghost" onclick="devTab.codigo()">Trocar código</button></div>`
@@ -71,6 +95,96 @@ function renderTab() {
       <button class="btn light block" onclick="devTab.membros()">Irmãos inscritos (${S.membros.length})</button>
     </div>
     <div class="tiny" style="text-align:center;margin-top:14px">Conectado como ${esc(S.user.email || '')} · <a href="#" onclick="event.preventDefault();devTab.sair()" style="color:inherit">sair</a></div>`;
+}
+
+/* ---------- mural de avisos ---------- */
+function ordemAvisos(a, b) {
+  const h = today();
+  const k = x => x.fixado ? 0 : (x.data && x.data >= h) ? 1 : (x.data ? 3 : 2);
+  if (k(a) !== k(b)) return k(a) - k(b);
+  if (k(a) === 1) return (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || ''));
+  return (b.criado || b.data || '').localeCompare(a.criado || a.data || '');
+}
+function aviso(id) {
+  const a = id ? S.avisos.find(x => x.id === id) : { evento: false, fixado: false };
+  const ev = !!a.data;
+  sheet(id ? 'Editar aviso' : 'Novo aviso ou evento', `
+  <form id="fa" onsubmit="event.preventDefault();devTab.salvarAviso(${id ? `'${id}'` : 'null'})">
+    <label class="f"><span>Título *</span><input name="titulo" required value="${esc(a.titulo)}" placeholder="ex.: Culto de Santa Ceia"></label>
+    <label class="f"><span>Mensagem</span><textarea name="texto" placeholder="Escreva o aviso para os irmãos…">${esc(a.texto)}</textarea></label>
+    <label class="check"><input type="checkbox" id="aEv" ${ev ? 'checked' : ''} onchange="document.getElementById('aEvBox').classList.toggle('hidden',!this.checked)"> É um evento (tem data)</label>
+    <div id="aEvBox" class="${ev ? '' : 'hidden'}">
+      <div class="f2"><label class="f"><span>Data</span><input type="date" name="data" value="${esc(a.data)}"></label>
+      <label class="f"><span>Horário</span><input type="time" name="hora" value="${esc(a.hora)}"></label></div>
+      <label class="f"><span>Local</span><input name="local" value="${esc(a.local)}" placeholder="ex.: Igreja sede"></label>
+    </div>
+    <label class="f"><span>Link (opcional)</span><input name="link" type="url" value="${esc(a.link)}" placeholder="https://…"></label>
+    <label class="check"><input type="checkbox" name="fixado" ${a.fixado ? 'checked' : ''}> 📌 Fixar no topo</label>
+    <button class="btn block">${id ? 'Salvar' : 'Publicar'}</button>
+  </form>
+  ${id ? `<div class="btns" style="margin-top:10px"><button class="btn light" onclick="devTab.avisarAviso('${id}')">Avisar no WhatsApp</button><button class="btn danger" onclick="devTab.excluirAviso('${id}')">Excluir</button></div>` : ''}`);
+}
+async function salvarAviso(id) {
+  const f = new FormData(document.getElementById('fa')); const o = {};
+  f.forEach((v, k) => o[k] = String(v).trim());
+  const ev = document.getElementById('aEv').checked;
+  const dados = { titulo: o.titulo, texto: o.texto || '', link: o.link || '', fixado: !!document.querySelector('#fa [name=fixado]').checked,
+    data: ev ? (o.data || '') : '', hora: ev ? (o.hora || '') : '', local: ev ? (o.local || '') : '' };
+  if (!dados.titulo) return;
+  if (ev && !dados.data) return alert('Escolha a data do evento.');
+  const novoId = id || 'av-' + Date.now().toString(36);
+  if (!id) dados.criado = new Date().toISOString();
+  try {
+    await setDoc(doc(db, 'avisos', novoId), { ...dados, atualizado: serverTimestamp() }, { merge: true });
+    const i = S.avisos.findIndex(x => x.id === novoId);
+    if (i >= 0) S.avisos[i] = { ...S.avisos[i], ...dados }; else S.avisos.push({ id: novoId, ...dados });
+    toast(id ? 'Aviso atualizado ✓' : 'Aviso publicado 🙌');
+    if (!id && confirm('Aviso publicado! Quer avisar os irmãos no WhatsApp também?')) avisarAviso(novoId);
+    closeSheet();
+  } catch (e) { alert('Não foi possível salvar: ' + e.message); }
+}
+function avisarAviso(id) {
+  const a = S.avisos.find(x => x.id === id);
+  const [y, m, d] = (a.data || '').split('-');
+  const txt = `📢 *${a.titulo}*${a.data ? `\n📅 ${d}/${m}${a.hora ? ' às ' + a.hora : ''}${a.local ? ' · ' + a.local : ''}` : ''}${a.texto ? '\n\n' + a.texto : ''}${a.link ? '\n' + a.link : ''}\n\nVeja na área dos irmãos: ${LINK}`;
+  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+}
+async function excluirAviso(id) {
+  if (!confirm('Excluir este aviso?')) return;
+  await deleteDoc(doc(db, 'avisos', id)); S.avisos = S.avisos.filter(x => x.id !== id); closeSheet(); toast('Aviso excluído');
+}
+
+/* ---------- informações da célula ---------- */
+const cfgLocal = () => (window.getCfg ? window.getCfg() : {});
+function info() {
+  const I = S.info || {}, c = cfgLocal();
+  sheet('Informações da célula', `
+  <form id="fi" onsubmit="event.preventDefault();devTab.salvarInfo()">
+    <label class="f"><span>Apresentação da célula</span><textarea name="sobre" style="min-height:110px" placeholder="Quem somos, nossa visão, o que fazemos nos encontros…">${esc(I.sobre)}</textarea></label>
+    <label class="f"><span>Versículo da célula</span><input name="versiculo" value="${esc(I.versiculo ?? '2 Coríntios 5:17')}"></label>
+    <div class="f2"><label class="f"><span>Líder</span><input name="lider" value="${esc(I.lider || c.lider || '')}"></label>
+    <label class="f"><span>WhatsApp do líder</span><input name="liderWhats" type="tel" inputmode="tel" value="${esc(I.liderWhats || '')}"></label></div>
+    <label class="f"><span>Endereço do encontro</span><input name="endereco" value="${esc(I.endereco || c.endereco || '')}"></label>
+    <label class="f"><span>Link do mapa (Google Maps, opcional)</span><input name="mapa" type="url" value="${esc(I.mapa || '')}" placeholder="https://maps.app.goo.gl/…"></label>
+    <div class="card tiny" style="margin-bottom:12px">O dia e o horário do encontro (${c.dia !== undefined ? DIAS[Number(c.dia)] : ''} às ${esc(c.horario || '')}) e as mudanças de data vêm das ⚙️ Configurações e são enviados aos irmãos automaticamente.</div>
+    <button class="btn block">Salvar e publicar</button>
+  </form>`);
+}
+async function salvarInfo() {
+  const f = new FormData(document.getElementById('fi')); const o = {};
+  f.forEach((v, k) => o[k] = String(v).trim());
+  try { await setDoc(doc(db, 'publico', 'celula'), { ...o, atualizado: serverTimestamp() }, { merge: true }); S.info = { ...S.info, ...o };
+    await sincronizar(); toast('Informações publicadas ✓'); closeSheet(); }
+  catch (e) { alert('Não foi possível salvar: ' + e.message); }
+}
+// envia dia, horário e mudança de data das Configurações para a área dos irmãos
+async function sincronizar() {
+  if (S.lider !== true) return;
+  const c = cfgLocal();
+  const dados = { nome: c.nome || 'Célula Recomeço', dia: String(c.dia ?? '4'), horario: c.horario || '19:15', especial: c.especial || null };
+  if (!S.info.endereco && c.endereco) dados.endereco = c.endereco;
+  try { await setDoc(doc(db, 'publico', 'celula'), { ...dados, atualizado: serverTimestamp() }, { merge: true }); S.info = { ...S.info, ...dados }; }
+  catch (e) { console.warn('sincronizar', e); }
 }
 
 /* ---------- código e convite ---------- */
@@ -84,7 +198,7 @@ async function definirCodigo() {
   catch (e) { alert('Não foi possível salvar: ' + e.message); }
 }
 function convite() {
-  const txt = `🙏 *Devocionais da Célula Recomeço*\n\nAbra no celular:\n${LINK}\n\nCódigo de acesso: *${S.acesso}*\n\nDepois toque nos ⋮ do navegador e em “Adicionar à tela inicial” para ter o app sempre à mão.`;
+  const txt = `🙏 *Área do Membro · Célula Recomeço*\n\nAvisos, próximos encontros, versículo do dia e devocionais, tudo no celular.\n\n1️⃣ Abra: ${LINK}\n2️⃣ Toque em *Entrar com Google* (ou use só o código)\n3️⃣ Código da célula: *${S.acesso}*\n\nDepois toque nos ⋮ do navegador e em “Adicionar à tela inicial” para ter o app sempre à mão.`;
   if (navigator.share) navigator.share({ text: txt }).catch(() => {});
   else window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
 }
@@ -253,5 +367,6 @@ window.devTab = {
   addDia() { S.edit.dias.push(novoDia()); editor(S.edit.dias.length - 1); setTimeout(() => { const s = document.getElementById('sheet'); s.scrollTop = s.scrollHeight; }, 60); },
   delDia(i) { if (!confirm(`Remover o dia ${i + 1}?`)) return; S.edit.dias.splice(i, 1); if (!S.edit.dias.length) S.edit.dias.push(novoDia()); editor(); },
   _separar: separar,
+  aviso, salvarAviso, avisarAviso, excluirAviso, info, salvarInfo, sincronizar,
 };
 repaint();

@@ -31,7 +31,7 @@
   <button data-tab="encontros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>Encontros</button>
   <button data-tab="visitantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/></svg>Visitantes</button>
   <button data-tab="oracao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 8h14"/></svg>Oração</button>
-  <button data-tab="devocionais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/></svg>Devocional</button>
+  <button data-tab="devocionais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/></svg>Publicar</button>
 </nav>
 
 <div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
@@ -606,9 +606,11 @@ function openConfig(){
   <button class="btn danger block" style="margin-top:20px" onclick="apagarTudo()">Apagar todos os dados</button>
   <div class="tiny" style="text-align:center;margin-top:16px">Célula Recomeço · versão 1.0<br>“Se alguém está em Cristo, nova criatura é.” 2Co 5:17</div>`);
 }
-function saveEspecial(){ const d=formData('fx'); d.cancelado=!!document.querySelector('#fx [name=cancelado]').checked; d.substitui=iso(proximoRegular(new Date(parse(d.data).getTime()-3*864e5))); db.config.especial=d; save(); toast('Mudança salva ✓'); openConfig(); }
-function limparEspecial(){ db.config.especial=null; save(); toast('De volta ao dia normal'); openConfig(); }
-function saveConfig(){ Object.assign(db.config, formData('fc')); save(); toast('Configurações salvas ✓'); closeSheet(); }
+function saveEspecial(){ const d=formData('fx'); d.cancelado=!!document.querySelector('#fx [name=cancelado]').checked; d.substitui=iso(proximoRegular(new Date(parse(d.data).getTime()-3*864e5))); db.config.especial=d; save(); sync(); toast('Mudança salva ✓'); openConfig(); }
+function limparEspecial(){ db.config.especial=null; save(); sync(); toast('De volta ao dia normal'); openConfig(); }
+window.getCfg = () => db.config;
+const sync = () => window.devTab && devTab.sincronizar && devTab.sincronizar();
+function saveConfig(){ Object.assign(db.config, formData('fc')); save(); sync(); toast('Configurações salvas ✓'); closeSheet(); }
 function definirPin(){
   const p = prompt('Digite um PIN de 4 a 6 números:'); if(p===null) return;
   if(!/^\d{4,6}$/.test(p)) return alert('O PIN precisa ter de 4 a 6 números.');

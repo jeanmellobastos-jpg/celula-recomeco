@@ -1,7 +1,7 @@
 // Conexão com o Firebase (banco de dados e login). Usado pelo app do líder e pela página dos membros.
 // Estas chaves são públicas por natureza: quem protege os dados são as regras de segurança do Firestore.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut }
+import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, linkWithPopup }
   from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, deleteField }
@@ -29,6 +29,11 @@ export async function entrarGoogle() {
       return signInWithRedirect(auth, p);
     throw e;
   }
+}
+// transforma a conta de quem entrou só com código numa conta Google (mantém os checks)
+export async function vincularGoogle() {
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  return linkWithPopup(auth.currentUser, p);
 }
 export const entrarAnonimo = () => signInAnonymously(auth);
 export const sair = () => signOut(auth);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Recomeço · Devocionais</title>
+<title>Recomeço · Área do Membro</title>
 <meta name="theme-color" content="#2a1f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +13,13 @@
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="app.css">
 <style>
-  body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  nav.tabs{grid-template-columns:repeat(4,1fr)}
+  .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#222;border:1px solid var(--line)}
+  .gbtn svg{width:20px;height:20px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:14px 0}.or:before,.or:after{content:'';flex:1;height:1px;background:var(--line)}
+  .aviso{white-space:pre-wrap}
+  .pin{border-left:4px solid var(--amber)}
   .welcome{text-align:center;padding:20px 6px}
   .welcome img{width:130px;height:130px;border-radius:50%;box-shadow:0 8px 30px rgba(42,31,23,.25)}
   .welcome h1{font:400 34px/1 var(--head);letter-spacing:.05em;margin:16px 0 6px}
@@ -24,9 +30,15 @@
 <body>
 <header class="top">
   <img src="icons/icon-192.png" alt="">
-  <div class="t"><small>CÉLULA RECOMEÇO · EVANGELHO PLENO</small><b>DEVOCIONAIS</b></div>
+  <div class="t"><small>CÉLULA RECOMEÇO · EVANGELHO PLENO</small><b>ÁREA DO MEMBRO</b></div>
 </header>
 <main id="view"><div class="card empty">Carregando…</div></main>
+<nav class="tabs hidden" id="tabs">
+  <button data-t="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-t="mural"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8v18L3 13z"/><path d="M7 12v6a2 2 0 0 0 4 0v-5"/></svg>Mural</button>
+  <button data-t="dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/></svg>Devocional</button>
+  <button data-t="celula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></svg>Célula</button>
+</nav>
 <div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
 
 <script src="biblia.js"></script>
