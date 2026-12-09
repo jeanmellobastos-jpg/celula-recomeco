@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Célula Recomeço</title>
+<meta name="theme-color" content="#2a1f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recomeço">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<style>
+:root{
+  --bg:#f5eee5; --card:#fffaf4; --ink:#2a1f17; --ink2:#6b5848; --line:#e6d8c6;
+  --brown:#2a1f17; --amber:#b7743a; --amber2:#d99a5b; --sand:#efe1cf;
+  --ok:#3f7d4e; --warn:#b5651d; --bad:#a83a2c;
+  --r:16px; --shadow:0 1px 2px rgba(42,31,23,.06),0 4px 14px rgba(42,31,23,.06);
+  --head:"Bebas Neue","Oswald","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--body)}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+h1,h2,h3{margin:0}
+.hidden{display:none!important}
+
+/* topo */
+header.top{position:sticky;top:0;z-index:5;background:var(--brown);color:#f5e9da;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+header.top img{width:42px;height:42px;border-radius:50%}
+header.top .t{flex:1;min-width:0}
+header.top .t small{display:block;font-size:12px;opacity:.7;letter-spacing:.04em}
+header.top .t b{font:400 26px/1 var(--head);letter-spacing:.06em}
+.icon-btn{background:rgba(255,255,255,.08);border:0;border-radius:12px;width:42px;height:42px;display:grid;place-items:center;color:#f5e9da}
+.icon-btn svg{width:22px;height:22px}
+
+main{padding:16px;max-width:720px;margin:0 auto}
+.sec-title{font:400 22px/1 var(--head);letter-spacing:.05em;margin:22px 0 10px;color:var(--ink)}
+.sec-title:first-child{margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:10px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--ink2);font-size:14px}
+.tiny{font-size:12px;color:var(--ink2)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* hero */
+.hero{background:linear-gradient(135deg,#3a2a1e,#6d4a2e);color:#f8ecdd;border:0}
+.hero .k{font-size:13px;opacity:.8;text-transform:uppercase;letter-spacing:.08em}
+.hero .v{font:400 34px/1.05 var(--head);letter-spacing:.04em;margin:4px 0 2px}
+.hero .btn{margin-top:12px}
+
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat .n{font:400 34px/1 var(--head);color:var(--amber)}
+.stat .l{font-size:13px;color:var(--ink2);margin-top:2px}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;
+  padding:12px 16px;font-weight:600;background:var(--amber);color:#fff;min-height:46px}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.light{background:var(--sand);color:var(--ink)}
+.btn.dark{background:var(--brown);color:#f5e9da}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid #e9c4bd}
+.btn.wa{background:#1f8f4e}
+.btn.sm{padding:8px 12px;min-height:36px;font-size:14px;border-radius:10px}
+.btn svg{width:18px;height:18px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns>.btn{flex:1}
+
+/* listas */
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;width:100%;text-align:left}
+.item+.item{margin-top:8px}
+.av{width:42px;height:42px;border-radius:50%;background:var(--sand);color:var(--amber);display:grid;place-items:center;
+  font-weight:700;flex:none;font-size:15px}
+.av.v{background:#e7efe3;color:var(--ok)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--sand);color:var(--ink2);white-space:nowrap}
+.badge.warn{background:#f8e3cf;color:var(--warn)}
+.badge.bad{background:#f6dcd6;color:var(--bad)}
+.badge.ok{background:#dfeedd;color:var(--ok)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--brown);color:#f5e9da;border-color:var(--brown)}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:10px}
+.empty{text-align:center;padding:28px 16px;color:var(--ink2)}
+.empty b{display:block;color:var(--ink);margin-bottom:4px}
+.alert{display:flex;gap:12px;align-items:flex-start}
+.alert .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:17px;background:var(--sand)}
+.dots{display:flex;gap:4px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.p{background:var(--ok)} .dot.f{background:#d9b8ad}
+
+/* barra inferior */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;
+  color:var(--ink2);padding:6px 0;border-radius:12px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--amber);font-weight:700}
+
+/* folha (modal) */
+.overlay{position:fixed;inset:0;background:rgba(30,20,12,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sheet-head h2{flex:1;font:400 26px/1.05 var(--head);letter-spacing:.04em}
+.x{background:var(--sand);border:0;border-radius:50%;width:36px;height:36px;font-size:20px;line-height:1}
+
+/* formulário */
+.f{display:block;margin-bottom:12px}
+.f>span{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+.f input,.f select,.f textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.f textarea{min-height:84px;resize:vertical}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;padding:10px 0}
+.check input{width:22px;height:22px;accent-color:var(--amber)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amber2);outline-offset:0;border-color:transparent}
+
+/* chamada */
+.call{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);width:100%;text-align:left}
+.call+.call{margin-top:6px}
+.call .box{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:#fff;font-weight:800}
+.call.on{border-color:#bcd8bf;background:#f1f8ef}
+.call.on .box{background:var(--ok);border-color:var(--ok)}
+.counter{position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:1;display:flex;gap:8px;align-items:center}
+
+/* etapas */
+.steps{display:flex;gap:4px;margin-top:8px}
+.steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}
+.steps i.on{background:var(--amber)}
+
+.report{white-space:pre-wrap;font-size:14px;background:var(--card);border:1px dashed var(--amber2);border-radius:14px;padding:14px;font-family:ui-monospace,Consolas,monospace}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--brown);color:#f5e9da;
+  padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;box-shadow:var(--shadow)}
+
+/* bloqueio */
+.lock{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#2a1f17,#5a3d27);color:#f5e9da;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:14px}
+.lock img{width:120px;height:120px;border-radius:50%}
+.lock input{text-align:center;font-size:26px;letter-spacing:.5em;padding:12px;border-radius:14px;border:0;width:200px}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;width:58px;height:58px;border-radius:18px;border:0;
+  background:var(--amber);color:#fff;box-shadow:0 6px 18px rgba(120,70,30,.35);display:grid;place-items:center}
+.fab svg{width:28px;height:28px}
+@media (min-width:720px){ .fab{right:calc(50% - 344px)} }
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="icons/icon-192.png" alt="">
+  <div class="t"><small id="topSmall">EVANGELHO PLENO · PARAGOMINAS</small><b id="topTitle">RECOMEÇO</b></div>
+  <button class="icon-btn" onclick="openConfig()" aria-label="Configurações">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<main id="view"></main>
+<button class="fab hidden" id="fab" aria-label="Adicionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-tab="membros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></svg>Membros</button>
+  <button data-tab="encontros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>Encontros</button>
+  <button data-tab="visitantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/></svg>Visitantes</button>
+  <button data-tab="oracao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 8h14"/></svg>Oração</button>
+</nav>
+
+<div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ================= DADOS ================= */
+const KEY = 'recomeco_v1';
+const TIPOS = {membro:'Membro', frequentador:'Frequentador', visitante:'Visitante'};
+const ETAPAS = ['Primeira visita','Contato feito','Voltou à célula','Foi ao culto','Decisão por Cristo','Integrado'];
+const DIAS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+function blank(){ return {ver:1, membros:[], encontros:[], oracoes:[],
+  config:{nome:'Célula Recomeço', lider:'', anfitriao:'', endereco:'', dia:'4', horario:'19:15', supervisor:'', pinHash:'', lastBackup:'', especial:null}}; }
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d){ const b=blank(); return {...b, ...d, config:{...b.config, ...(d.config||{})}}; } }catch(e){}
+  return blank();
+}
+let db = load();
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ================= UTILITÁRIOS ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => iso(new Date());
+const parse = s => { if(!s) return null; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const fmt = s => { const d=parse(s); return d ? `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}` : ''; };
+const fmtShort = s => { const d=parse(s); return d ? `${pad(d.getDate())}/${pad(d.getMonth()+1)}` : ''; };
+const daysBetween = (a,b) => Math.round((parse(b) - parse(a)) / 864e5);
+const initials = n => (n||'?').trim().split(/\s+/).filter(Boolean).map((p,i,a)=> (i===0||i===a.length-1)?p[0]:'').join('').toUpperCase().slice(0,2);
+const first = n => (n||'').trim().split(/\s+/)[0];
+const money = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const digits = s => String(s||'').replace(/\D/g,'');
+function waNumber(t){ let d = digits(t); if(!d) return ''; if(d.length<=11) d = '55'+d; return d; }
+function hashPin(p){ let h = 5381; for(const c of 'recomeco:'+p) h = ((h<<5)+h + c.charCodeAt(0)) >>> 0; return h.toString(36); }
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
+const byName = (a,b) => a.nome.localeCompare(b.nome,'pt-BR');
+const person = id => db.membros.find(m=>m.id===id);
+const encontrosOrd = () => [...db.encontros].sort((a,b)=> b.data.localeCompare(a.data));
+const ativos = () => db.membros.filter(m=>m.ativo!==false);
+const regulares = () => ativos().filter(m=>m.tipo!=='visitante');
+
+/* faltas seguidas e frequência (só conta encontros após o cadastro da pessoa) */
+function historico(m, n=8){
+  const desde = m.desde || '0000';
+  return encontrosOrd().filter(e=>e.data>=desde).slice(0,n).map(e=>({data:e.data, p:(e.presentes||[]).includes(m.id)}));
+}
+function faltasSeguidas(m){ let c=0; for(const h of historico(m,20)){ if(h.p) break; c++; } return c; }
+function freq(m){ const h=historico(m,8); if(!h.length) return null; return Math.round(100*h.filter(x=>x.p).length/h.length); }
+
+function proximoRegular(aPartirDe){
+  const dia = Number(db.config.dia); const [hh,mm] = (db.config.horario||'19:15').split(':').map(Number);
+  const now = aPartirDe || new Date(); const d = new Date(now); d.setHours(hh,mm,0,0);
+  let add = (dia - now.getDay() + 7) % 7; if(add===0 && now > new Date(d.getTime()+3*36e5)) add = 7;
+  d.setDate(d.getDate()+add); return d;
+}
+/* agenda: semana normal, ou data especial (Natal, Ano Novo…) definida em ⚙️ */
+function proximoEncontro(){
+  const esp = db.config.especial, hoje = today();
+  const base = d => ({d, hora:db.config.horario, local:db.config.endereco, especial:false});
+  let reg = proximoRegular();
+  if(esp && esp.data && esp.substitui){
+    if(iso(reg)===esp.substitui){            // o encontro desta semana foi mudado
+      if(!esp.cancelado && esp.data>=hoje)
+        return {d:parse(esp.data), hora:esp.hora||db.config.horario, local:esp.local||db.config.endereco, especial:true, obs:esp.obs};
+      reg = proximoRegular(new Date(parse(esp.substitui).getTime()+864e5));
+      return {...base(reg), semCelula: esp.cancelado ? esp.data : null, obs:esp.obs};
+    }
+    if(!esp.cancelado && esp.data>=hoje && esp.data<iso(reg))
+      return {d:parse(esp.data), hora:esp.hora||db.config.horario, local:esp.local||db.config.endereco, especial:true, obs:esp.obs};
+  }
+  return base(reg);
+}
+function aniversariantes(){
+  const m = new Date().getMonth();
+  return ativos().filter(p=>p.nasc && parse(p.nasc).getMonth()===m).sort((a,b)=>parse(a.nasc).getDate()-parse(b.nasc).getDate());
+}
+
+/* ================= NAVEGAÇÃO ================= */
+let tab = 'inicio';
+const state = {filtroMembros:'todos', busca:'', filtroOracao:'orando'};
+document.querySelectorAll('#tabs button').forEach(b=> b.onclick = ()=> go(b.dataset.tab));
+function go(t){ tab=t; render(); window.scrollTo(0,0); }
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  const fab = $('#fab'); fab.classList.add('hidden');
+  const views = {inicio:vInicio, membros:vMembros, encontros:vEncontros, visitantes:vVisitantes, oracao:vOracao};
+  $('#view').innerHTML = views[tab]();
+  const fabs = {membros:()=>formPessoa(null,'membro'), encontros:()=>formEncontro(), visitantes:()=>formPessoa(null,'visitante'), oracao:()=>formOracao()};
+  if(fabs[tab]){ fab.classList.remove('hidden'); fab.onclick = fabs[tab]; }
+  const s = $('#busca'); if(s){ s.oninput = e => { state.busca = e.target.value; const pos=e.target.selectionStart; render(); const n=$('#busca'); n.focus(); n.setSelectionRange(pos,pos);} }
+}
+
+/* folhas */
+function sheet(title, body){
+  $('#sheet').innerHTML = `<div class="grab"></div><div class="sheet-head"><h2>${title}</h2><button class="x" onclick="closeSheet()" aria-label="Fechar">×</button></div>${body}`;
+  $('#overlay').classList.remove('hidden'); $('#sheet').scrollTop = 0; document.body.style.overflow='hidden';
+}
+function closeSheet(){ $('#overlay').classList.add('hidden'); document.body.style.overflow=''; render(); }
+$('#overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeSheet(); });
+function formData(id){ const o={}; new FormData(document.getElementById(id)).forEach((v,k)=>o[k]=typeof v==='string'?v.trim():v); return o; }
+
+/* ================= INÍCIO ================= */
+function vInicio(){
+  const prox = proximoEncontro();
+  const hoje = today();
+  const encHoje = db.encontros.find(e=>e.data===hoje);
+  const ult4 = encontrosOrd().slice(0,4);
+  const media = ult4.length ? Math.round(ult4.reduce((s,e)=>s+(e.presentes||[]).length,0)/ult4.length) : 0;
+  const mes = hoje.slice(0,7);
+  const visMes = db.membros.filter(m=>m.tipo==='visitante' && (m.primeiraVisita||'').startsWith(mes)).length;
+  const orando = db.oracoes.filter(o=>o.status!=='respondido').length;
+
+  const alerts = [];
+  regulares().forEach(m=>{ const f=faltasSeguidas(m); if(f>=2) alerts.push({ic:'📞', t:`${esc(m.nome)} faltou ${f} encontros seguidos`, s:'Vale uma ligação ou visita.', a:`openPessoa('${m.id}')`}); });
+  ativos().filter(m=>m.tipo==='visitante' && (m.etapa||0)===0 && m.primeiraVisita && daysBetween(m.primeiraVisita,hoje)>=2)
+    .forEach(m=> alerts.push({ic:'🤝', t:`Fazer contato com ${esc(m.nome)}`, s:`Visitou em ${fmt(m.primeiraVisita)}${m.responsavel&&person(m.responsavel)?' · responsável: '+esc(first(person(m.responsavel).nome)):''}`, a:`openPessoa('${m.id}')`}));
+  const anivHoje = ativos().filter(p=>p.nasc && p.nasc.slice(5)===hoje.slice(5));
+  anivHoje.forEach(p=> alerts.unshift({ic:'🎂', t:`Hoje é aniversário de ${esc(p.nome)}!`, s:'Mande uma mensagem de parabéns.', a:`openPessoa('${p.id}')`}));
+  if(db.membros.length && (!db.config.lastBackup || daysBetween(db.config.lastBackup, hoje) > 14))
+    alerts.push({ic:'💾', t:'Faça um backup dos dados', s: db.config.lastBackup ? `Último backup: ${fmt(db.config.lastBackup)}` : 'Você ainda não fez nenhum backup.', a:'openConfig()'});
+
+  const aniv = aniversariantes();
+  return `
+  <div class="card hero">
+    ${encHoje ? `<div class="k">Encontro de hoje</div><div class="v">${(encHoje.presentes||[]).length} presentes</div>
+      <div style="opacity:.85">${esc(encHoje.tema||'Sem tema')}</div>
+      <button class="btn block light" onclick="openChamada('${encHoje.id}')">Continuar chamada</button>`
+    : `${prox.semCelula?`<div class="badge warn" style="margin-bottom:8px">Sem célula em ${fmtShort(prox.semCelula)}${prox.obs?' · '+esc(prox.obs):''}</div>`:''}
+      <div class="k">Próximo encontro${prox.especial?' · data especial':''}</div><div class="v">${DIAS[prox.d.getDay()]}, ${pad(prox.d.getDate())}/${pad(prox.d.getMonth()+1)}</div>
+      <div style="opacity:.85">às ${esc(prox.hora||'--:--')}${prox.local?' · '+esc(prox.local):''}${prox.especial&&prox.obs?'<br>'+esc(prox.obs):''}</div>
+      <button class="btn block light" onclick="formEncontro()">${iso(prox.d)===hoje?'Iniciar encontro de hoje':'Registrar um encontro'}</button>`}
+  </div>
+
+  <div class="stats" style="margin-top:10px">
+    <div class="card stat"><div class="n">${regulares().length}</div><div class="l">membros e frequentadores</div></div>
+    <div class="card stat"><div class="n">${media}</div><div class="l">média de presença (últimos 4)</div></div>
+    <div class="card stat"><div class="n">${visMes}</div><div class="l">visitantes neste mês</div></div>
+    <div class="card stat"><div class="n">${orando}</div><div class="l">pedidos de oração ativos</div></div>
+  </div>
+
+  <h3 class="sec-title">Atenção</h3>
+  ${alerts.length ? alerts.map(a=>`<button class="item alert" onclick="${a.a}"><div class="ic">${a.ic}</div><div class="grow"><b>${a.t}</b><div class="muted">${a.s}</div></div></button>`).join('')
+   : `<div class="card empty"><b>Tudo em ordem 🙏</b>Nenhuma pendência por enquanto.</div>`}
+
+  <h3 class="sec-title">Aniversariantes de ${MESES[new Date().getMonth()]}</h3>
+  ${aniv.length ? aniv.map(p=>`<button class="item" onclick="openPessoa('${p.id}')"><div class="av">${parse(p.nasc).getDate()}</div><div class="grow"><b>${esc(p.nome)}</b><div class="muted">${idade(p.nasc)+1} anos em ${fmtShort(p.nasc)}</div></div>${p.nasc.slice(5)===hoje.slice(5)?'<span class="badge ok">HOJE</span>':''}</button>`).join('')
+   : `<div class="card empty">Ninguém faz aniversário este mês.</div>`}
+
+  ${!db.membros.length ? `<h3 class="sec-title">Primeiros passos</h3><div class="card stack">
+    <div>1. Toque em <b>⚙️</b> e preencha os dados da célula (dia, horário, endereço).</div>
+    <div>2. Na aba <b>Membros</b>, cadastre os irmãos com o botão <b>+</b>.</div>
+    <div>3. No dia do encontro, toque em <b>Iniciar encontro</b> e faça a chamada.</div></div>` : ''}
+  `;
+}
+function idade(n){ const d=parse(n); if(!d) return ''; const t=new Date(); let a=t.getFullYear()-d.getFullYear(); if(t.getMonth()<d.getMonth()||(t.getMonth()===d.getMonth()&&t.getDate()<d.getDate())) a--; return a; }
+
+/* ================= MEMBROS ================= */
+function vMembros(){
+  const f = state.filtroMembros, q = state.busca.toLowerCase();
+  let lista = db.membros.filter(m=>m.tipo!=='visitante');
+  if(f==='membro'||f==='frequentador') lista = lista.filter(m=>m.tipo===f && m.ativo!==false);
+  else if(f==='inativos') lista = lista.filter(m=>m.ativo===false);
+  else lista = lista.filter(m=>m.ativo!==false);
+  if(q) lista = lista.filter(m=>m.nome.toLowerCase().includes(q));
+  lista.sort(byName);
+  const chip = (k,l)=>`<button class="chip ${f===k?'on':''}" onclick="state.filtroMembros='${k}';render()">${l}</button>`;
+  return `<input class="search" id="busca" placeholder="Buscar pelo nome…" value="${esc(state.busca)}">
+  <div class="chips">${chip('todos','Todos')}${chip('membro','Membros')}${chip('frequentador','Frequentadores')}${chip('inativos','Inativos')}</div>
+  ${lista.length ? lista.map(cardPessoa).join('') : `<div class="card empty"><b>Nenhum irmão aqui ainda</b>Toque no <b>+</b> para cadastrar.</div>`}`;
+}
+function cardPessoa(m){
+  const fs = faltasSeguidas(m), fr = freq(m);
+  let b = '';
+  if(m.tipo==='visitante') b = `<span class="badge ok">${ETAPAS[m.etapa||0]}</span>`;
+  else if(fs>=3) b = `<span class="badge bad">${fs} faltas</span>`;
+  else if(fs===2) b = `<span class="badge warn">2 faltas</span>`;
+  else if(fr!==null) b = `<span class="badge">${fr}%</span>`;
+  return `<button class="item" onclick="openPessoa('${m.id}')"><div class="av ${m.tipo==='visitante'?'v':''}">${esc(initials(m.nome))}</div>
+    <div class="grow"><b class="ellipsis" style="display:block">${esc(m.nome)}</b><div class="muted">${TIPOS[m.tipo]}${m.funcao?' · '+esc(m.funcao):''}</div></div>${b}</button>`;
+}
+
+function openPessoa(id){
+  const m = person(id); if(!m) return;
+  const h = historico(m,8).reverse(); const fr = freq(m);
+  const tel = waNumber(m.tel);
+  const ora = db.oracoes.filter(o=>o.pessoa===id);
+  const resp = m.responsavel && person(m.responsavel);
+  const info = [
+    m.tel && ['WhatsApp', esc(m.tel)],
+    m.nasc && ['Aniversário', `${fmtShort(m.nasc)} · ${idade(m.nasc)} anos`],
+    m.endereco && ['Endereço', esc(m.endereco)],
+    m.estadoCivil && ['Estado civil', esc(m.estadoCivil)],
+    m.esposa && ['Esposa', esc(m.esposa)],
+    m.filhos && ['Filhos', esc(m.filhos)],
+    m.conversao && ['Conversão', fmt(m.conversao)],
+    ['Batizado', m.batizado ? 'Sim' : 'Ainda não'],
+    m.tipo==='visitante' && m.primeiraVisita && ['Primeira visita', fmt(m.primeiraVisita)],
+    m.tipo==='visitante' && m.origem && ['Convidado por / como chegou', esc(m.origem)],
+    resp && ['Responsável pelo acompanhamento', esc(resp.nome)],
+    m.desde && m.tipo!=='visitante' && ['Na célula desde', fmt(m.desde)],
+    m.obs && ['Anotações', esc(m.obs).replace(/\n/g,'<br>')],
+  ].filter(Boolean);
+
+  sheet(esc(m.nome), `
+    <div class="row" style="margin-bottom:12px"><span class="badge">${TIPOS[m.tipo]}</span>${m.funcao?`<span class="badge">${esc(m.funcao)}</span>`:''}${m.ativo===false?'<span class="badge bad">Inativo</span>':''}</div>
+    ${tel ? `<div class="btns" style="margin-bottom:12px">
+      <a class="btn wa" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn ghost" href="tel:+${tel}">Ligar</a>
+      ${m.nasc && m.nasc.slice(5)===today().slice(5) ? `<a class="btn light" href="https://wa.me/${tel}?text=${encodeURIComponent(`Parabéns, ${first(m.nome)}! 🎉 Que o Senhor te abençoe grandemente neste novo ano de vida. Sua família da Célula Recomeço te ama! 🙏`)}" target="_blank" rel="noopener">🎂 Parabéns</a>`:''}
+    </div>` : ''}
+
+    ${m.tipo==='visitante' ? `<div class="card" style="margin-bottom:12px"><div class="row"><b class="grow">Acompanhamento</b><span class="tiny">${(m.etapa||0)+1} de ${ETAPAS.length}</span></div>
+      <div class="steps">${ETAPAS.map((_,i)=>`<i class="${i<=(m.etapa||0)?'on':''}"></i>`).join('')}</div>
+      <div style="margin:8px 0 10px"><b>${ETAPAS[m.etapa||0]}</b>${m.etapa<ETAPAS.length-1?` <span class="muted">→ próximo: ${ETAPAS[(m.etapa||0)+1]}</span>`:''}</div>
+      <div class="btns">${(m.etapa||0)>0?`<button class="btn sm ghost" onclick="etapa('${id}',-1)">Voltar etapa</button>`:''}
+      ${(m.etapa||0)<ETAPAS.length-1?`<button class="btn sm" onclick="etapa('${id}',1)">Avançar ✓</button>`:''}
+      <button class="btn sm dark" onclick="tornarFrequentador('${id}')">Passou a frequentar</button></div></div>` : ''}
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="row"><b class="grow">Presença nos últimos encontros</b>${fr!==null?`<span class="badge">${fr}%</span>`:''}</div>
+      ${h.length ? `<div class="dots" style="margin-top:10px">${h.map(x=>`<span class="dot ${x.p?'p':'f'}" title="${fmt(x.data)}"></span>`).join('')}</div>
+      <div class="tiny" style="margin-top:6px">do mais antigo ao mais recente · verde = presente</div>` : `<div class="muted" style="margin-top:6px">Nenhum encontro registrado desde o cadastro.</div>`}
+    </div>
+
+    <div class="card stack" style="margin-bottom:12px">${info.map(([k,v])=>`<div><div class="tiny">${k}</div><div>${v}</div></div>`).join('')}</div>
+
+    <div class="card" style="margin-bottom:12px"><div class="row"><b class="grow">Pedidos de oração</b><button class="btn sm light" onclick="formOracao(null,'${id}')">+ Pedido</button></div>
+      ${ora.length ? ora.map(o=>`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="tiny">${fmt(o.data)} · ${o.status==='respondido'?'✅ respondido':'🙏 orando'}</div>${esc(o.pedido)}</div>`).join('') : `<div class="muted" style="margin-top:6px">Nenhum pedido registrado.</div>`}
+    </div>
+
+    <div class="btns"><button class="btn dark" onclick="formPessoa('${id}')">Editar</button>
+    <button class="btn ghost" onclick="toggleAtivo('${id}')">${m.ativo===false?'Reativar':'Marcar como inativo'}</button></div>
+    <button class="btn danger block" style="margin-top:8px" onclick="delPessoa('${id}')">Excluir cadastro</button>
+  `);
+}
+function etapa(id, d){ const m=person(id); m.etapa=Math.max(0,Math.min(ETAPAS.length-1,(m.etapa||0)+d)); save(); openPessoa(id); }
+function tornarFrequentador(id){ const m=person(id); if(!confirm(`${first(m.nome)} passa a ser frequentador da célula?`)) return; m.tipo='frequentador'; m.desde=m.desde||m.primeiraVisita||today(); save(); toast('Glória a Deus! 🙌'); openPessoa(id); }
+function toggleAtivo(id){ const m=person(id); m.ativo = m.ativo===false; save(); openPessoa(id); }
+function delPessoa(id){
+  const m=person(id); if(!confirm(`Excluir ${m.nome}? Isso remove o cadastro e as presenças dele.`)) return;
+  db.membros = db.membros.filter(x=>x.id!==id);
+  db.encontros.forEach(e=> e.presentes = (e.presentes||[]).filter(p=>p!==id));
+  db.oracoes.forEach(o=>{ if(o.pessoa===id){ o.nomeLivre = m.nome; o.pessoa=''; } });
+  save(); closeSheet(); toast('Cadastro excluído');
+}
+
+function formPessoa(id, tipoNovo){
+  const m = id ? person(id) : {tipo:tipoNovo||'membro', etapa:0, primeiraVisita:today(), desde:today()};
+  const opts = (arr,v)=>arr.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
+  const resp = regulares().sort(byName).map(p=>[p.id,p.nome]);
+  sheet(id ? 'Editar cadastro' : (m.tipo==='visitante'?'Novo visitante':'Novo irmão'), `
+  <form id="fp" onsubmit="event.preventDefault();savePessoa(${id?`'${id}'`:'null'})">
+    <label class="f"><span>Nome completo *</span><input name="nome" required value="${esc(m.nome)}" autocomplete="off"></label>
+    <div class="f2">
+      <label class="f"><span>WhatsApp</span><input name="tel" type="tel" inputmode="tel" placeholder="(91) 9 0000-0000" value="${esc(m.tel)}"></label>
+      <label class="f"><span>Nascimento</span><input name="nasc" type="date" value="${esc(m.nasc)}"></label>
+    </div>
+    <div class="f2">
+      <label class="f"><span>Situação</span><select name="tipo">${opts(Object.entries(TIPOS),m.tipo)}</select></label>
+      <label class="f"><span>Função na célula</span><input name="funcao" placeholder="ex.: anfitrião, louvor" value="${esc(m.funcao)}"></label>
+    </div>
+    ${m.tipo==='visitante' ? `
+    <div class="f2">
+      <label class="f"><span>Primeira visita</span><input name="primeiraVisita" type="date" value="${esc(m.primeiraVisita)}"></label>
+      <label class="f"><span>Etapa</span><select name="etapa">${opts(ETAPAS.map((e,i)=>[String(i),e]),String(m.etapa||0))}</select></label>
+    </div>
+    <label class="f"><span>Convidado por / como chegou</span><input name="origem" value="${esc(m.origem)}"></label>
+    <label class="f"><span>Responsável pelo acompanhamento</span><select name="responsavel"><option value="">—</option>${opts(resp,m.responsavel)}</select></label>` :
+    `<label class="f"><span>Na célula desde</span><input name="desde" type="date" value="${esc(m.desde)}"></label>`}
+    <label class="f"><span>Endereço / bairro</span><input name="endereco" value="${esc(m.endereco)}"></label>
+    <div class="f2">
+      <label class="f"><span>Estado civil</span><select name="estadoCivil">${opts([['',''],['Solteiro','Solteiro'],['Casado','Casado'],['União estável','União estável'],['Divorciado','Divorciado'],['Viúvo','Viúvo']],m.estadoCivil||'')}</select></label>
+      <label class="f"><span>Nome da esposa</span><input name="esposa" value="${esc(m.esposa)}"></label>
+    </div>
+    <label class="f"><span>Filhos (nomes/idades)</span><input name="filhos" value="${esc(m.filhos)}"></label>
+    <div class="f2">
+      <label class="f"><span>Data de conversão</span><input name="conversao" type="date" value="${esc(m.conversao)}"></label>
+      <label class="check"><input type="checkbox" name="batizado" ${m.batizado?'checked':''}> Batizado nas águas</label>
+    </div>
+    <label class="f"><span>Anotações (só você vê)</span><textarea name="obs">${esc(m.obs)}</textarea></label>
+    <button class="btn block">Salvar</button>
+  </form>`);
+  if(!id) setTimeout(()=>document.querySelector('#fp [name=nome]').focus(), 250);
+}
+function savePessoa(id){
+  const d = formData('fp'); d.batizado = !!document.querySelector('#fp [name=batizado]').checked;
+  if('etapa' in d) d.etapa = Number(d.etapa);
+  if(!d.nome) return;
+  let m;
+  if(id){ m = person(id); Object.assign(m, d); }
+  else { m = {id:uid(), ativo:true, criado:today(), ...d}; if(m.tipo==='visitante'){ m.desde = m.primeiraVisita || today(); } db.membros.push(m); }
+  if(m.tipo==='visitante' && m.etapa===undefined) m.etapa=0;
+  save(); toast('Salvo ✓'); openPessoa(m.id);
+}
+
+/* ================= VISITANTES ================= */
+function vVisitantes(){
+  const vs = ativos().filter(m=>m.tipo==='visitante').sort((a,b)=>(b.primeiraVisita||'').localeCompare(a.primeiraVisita||''));
+  const integrados = db.membros.filter(m=>m.tipo!=='visitante' && m.primeiraVisita).length;
+  return `<div class="card muted" style="margin-bottom:12px">Acompanhe cada visitante até ele se integrar à célula. ${integrados?`<b style="color:var(--ok)">${integrados} visitante(s) já passaram a frequentar.</b>`:''}</div>
+  ${vs.length ? vs.map(m=>{ const r=m.responsavel&&person(m.responsavel); return `<button class="item" onclick="openPessoa('${m.id}')" style="display:block">
+    <div class="row"><div class="av v">${esc(initials(m.nome))}</div><div class="grow"><b class="ellipsis" style="display:block">${esc(m.nome)}</b>
+    <div class="muted">${m.primeiraVisita?'Visitou em '+fmt(m.primeiraVisita):''}${r?' · com '+esc(first(r.nome)):''}</div></div></div>
+    <div class="steps">${ETAPAS.map((_,i)=>`<i class="${i<=(m.etapa||0)?'on':''}"></i>`).join('')}</div>
+    <div class="tiny" style="margin-top:4px">${ETAPAS[m.etapa||0]}</div></button>`; }).join('')
+  : `<div class="card empty"><b>Nenhum visitante em acompanhamento</b>Toque no <b>+</b> ou cadastre direto na chamada do encontro.</div>`}`;
+}
+
+/* ================= ENCONTROS ================= */
+function vEncontros(){
+  const es = encontrosOrd();
+  return es.length ? es.map(e=>{ const p=(e.presentes||[]); const v=p.filter(id=>{const x=person(id); return x&&(x.tipo==='visitante'||x.primeiraVisita===e.data);}).length;
+    const d=parse(e.data); return `<button class="item" onclick="openEncontro('${e.id}')"><div class="av" style="flex-direction:column;line-height:1"><b>${pad(d.getDate())}</b><span style="font-size:10px">${MESES[d.getMonth()].slice(0,3)}</span></div>
+    <div class="grow"><b class="ellipsis" style="display:block">${esc(e.tema||'Encontro')}</b><div class="muted">${DIAS[d.getDay()]} · ${p.length} presentes${v?` · ${v} visitante(s)`:''}</div></div>
+    ${e.enviado?'<span class="badge ok">enviado</span>':''}</button>`; }).join('')
+  : `<div class="card empty"><b>Nenhum encontro registrado</b>Toque no <b>+</b> no dia do encontro para fazer a chamada.</div>`;
+}
+function formEncontro(id){
+  const e = id ? db.encontros.find(x=>x.id===id) : {data:today(), local:db.config.endereco, anfitriao:db.config.anfitriao};
+  if(!id){ const ex = db.encontros.find(x=>x.data===today()); if(ex) return openChamada(ex.id); }
+  const pessoas = regulares().sort(byName).map(p=>`<option value="${esc(p.nome)}">`).join('');
+  sheet(id?'Editar encontro':'Novo encontro', `
+  <datalist id="dlp">${pessoas}</datalist>
+  <form id="fe" onsubmit="event.preventDefault();saveEncontro(${id?`'${id}'`:'null'})">
+    <label class="f"><span>Data</span><input name="data" type="date" required value="${esc(e.data)}"></label>
+    <label class="f"><span>Tema / palavra</span><input name="tema" placeholder="ex.: O poder do recomeço" value="${esc(e.tema)}"></label>
+    <label class="f"><span>Texto bíblico</span><input name="texto" placeholder="ex.: 2 Coríntios 5:17" value="${esc(e.texto)}"></label>
+    <div class="f2">
+      <label class="f"><span>Quem ministrou</span><input name="ministrou" list="dlp" value="${esc(e.ministrou)}"></label>
+      <label class="f"><span>Louvor</span><input name="louvor" list="dlp" value="${esc(e.louvor)}"></label>
+    </div>
+    <div class="f2">
+      <label class="f"><span>Anfitrião</span><input name="anfitriao" list="dlp" value="${esc(e.anfitriao)}"></label>
+      <label class="f"><span>Lanche</span><input name="lanche" list="dlp" value="${esc(e.lanche)}"></label>
+    </div>
+    <label class="f"><span>Local</span><input name="local" value="${esc(e.local)}"></label>
+    ${id ? `<div class="f2"><label class="f"><span>Oferta (R$)</span><input name="oferta" inputmode="decimal" value="${esc(e.oferta)}"></label><span></span></div>
+    <label class="f"><span>Observações / testemunhos</span><textarea name="obs">${esc(e.obs)}</textarea></label>`:''}
+    <button class="btn block">${id?'Salvar':'Começar chamada →'}</button>
+  </form>`);
+}
+function saveEncontro(id){
+  const d = formData('fe');
+  if(id){ Object.assign(db.encontros.find(x=>x.id===id), d); save(); toast('Salvo ✓'); return openEncontro(id); }
+  const e = {id:uid(), presentes:[], ...d}; db.encontros.push(e); save(); openChamada(e.id);
+}
+function openChamada(id){
+  const e = db.encontros.find(x=>x.id===id);
+  const pres = new Set(e.presentes||[]);
+  const regs = regulares().sort(byName);
+  const vis = ativos().filter(m=>m.tipo==='visitante').sort(byName);
+  // inclui quem estava presente mas hoje está inativo
+  const extra = (e.presentes||[]).map(person).filter(p=>p && p.ativo===false);
+  const row = p => `<button class="call ${pres.has(p.id)?'on':''}" onclick="marca('${id}','${p.id}',this)"><span class="box">${pres.has(p.id)?'✓':''}</span><span class="grow">${esc(p.nome)}</span>${p.tipo==='visitante'?'<span class="badge ok">visitante</span>':''}</button>`;
+  sheet('Chamada · '+fmtShort(e.data), `
+    <div class="counter"><b class="grow" id="cnt">${pres.size} presentes</b><button class="btn sm light" onclick="todos('${id}')">Marcar todos</button></div>
+    ${regs.length ? regs.map(row).join('') : `<div class="card empty">Cadastre os irmãos na aba Membros primeiro.</div>`}
+    ${[...vis,...extra].length ? `<h3 class="sec-title">Visitantes e outros</h3>${[...vis,...extra].map(row).join('')}`:''}
+    <h3 class="sec-title">Veio alguém novo?</h3>
+    <form id="fv" class="card" onsubmit="event.preventDefault();novoVisitante('${id}')">
+      <label class="f"><span>Nome do visitante</span><input name="nome" required autocomplete="off"></label>
+      <div class="f2"><label class="f"><span>WhatsApp</span><input name="tel" type="tel" inputmode="tel"></label>
+      <label class="f"><span>Convidado por</span><input name="origem" list="dlp2"></label></div>
+      <datalist id="dlp2">${regs.map(p=>`<option value="${esc(p.nome)}">`).join('')}</datalist>
+      <button class="btn block light">+ Adicionar e marcar presente</button>
+    </form>
+    <div style="height:12px"></div>
+    <button class="btn block dark" onclick="openEncontro('${id}')">Concluir chamada →</button>
+  `);
+}
+function marca(eid, pid, el){
+  const e = db.encontros.find(x=>x.id===eid); e.presentes = e.presentes||[];
+  const i = e.presentes.indexOf(pid); if(i>=0) e.presentes.splice(i,1); else e.presentes.push(pid);
+  save(); el.classList.toggle('on', i<0); el.querySelector('.box').textContent = i<0?'✓':'';
+  $('#cnt').textContent = `${e.presentes.length} presentes`;
+}
+function todos(eid){ const e=db.encontros.find(x=>x.id===eid); e.presentes=[...new Set([...(e.presentes||[]), ...regulares().map(p=>p.id)])]; save(); const st=$('#sheet').scrollTop; openChamada(eid); $('#sheet').scrollTop=st; }
+function novoVisitante(eid){
+  const d = formData('fv'); if(!d.nome) return;
+  const e = db.encontros.find(x=>x.id===eid);
+  const quem = d.origem && regulares().find(p=>p.nome===d.origem);
+  const v = {id:uid(), ativo:true, tipo:'visitante', etapa:0, nome:d.nome, tel:d.tel, origem:d.origem, responsavel: quem?quem.id:'', primeiraVisita:e.data, desde:e.data, criado:today()};
+  db.membros.push(v); e.presentes = [...(e.presentes||[]), v.id]; save(); toast(`${first(v.nome)} adicionado 🙌`);
+  openChamada(eid); $('#sheet').scrollTop = 1e6;
+}
+function openEncontro(id){
+  const e = db.encontros.find(x=>x.id===id); if(!e) return;
+  const pres = (e.presentes||[]).map(person).filter(Boolean).sort(byName);
+  const ausentes = regulares().filter(p=>(p.desde||'0000')<=e.data && !(e.presentes||[]).includes(p.id)).sort(byName);
+  const d = parse(e.data);
+  sheet(`${DIAS[d.getDay()]}, ${fmt(e.data)}`, `
+    <div class="card stack" style="margin-bottom:12px">
+      ${e.tema?`<div><div class="tiny">Tema</div><b>${esc(e.tema)}</b>${e.texto?` <span class="muted">· ${esc(e.texto)}</span>`:''}</div>`:''}
+      <div class="f2" style="margin:0">
+        ${e.ministrou?`<div><div class="tiny">Ministrou</div>${esc(e.ministrou)}</div>`:''}
+        ${e.louvor?`<div><div class="tiny">Louvor</div>${esc(e.louvor)}</div>`:''}
+        ${e.anfitriao?`<div><div class="tiny">Anfitrião</div>${esc(e.anfitriao)}</div>`:''}
+        ${e.lanche?`<div><div class="tiny">Lanche</div>${esc(e.lanche)}</div>`:''}
+      </div>
+      ${e.oferta?`<div><div class="tiny">Oferta</div>${money(String(e.oferta).replace(',','.'))}</div>`:''}
+      ${e.obs?`<div><div class="tiny">Observações</div>${esc(e.obs).replace(/\n/g,'<br>')}</div>`:''}
+    </div>
+    <div class="btns" style="margin-bottom:12px">
+      <button class="btn" onclick="openRelatorio('${id}')">📄 Relatório</button>
+      <button class="btn light" onclick="openChamada('${id}')">Chamada</button>
+      <button class="btn ghost" onclick="formEncontro('${id}')">Editar</button>
+    </div>
+    <div class="card" style="margin-bottom:12px"><b>Presentes (${pres.length})</b>
+      <div class="muted" style="margin-top:6px">${pres.map(p=>esc(p.nome)+(p.tipo==='visitante'?' <span class="badge ok">visitante</span>':'')).join(', ')||'—'}</div></div>
+    ${ausentes.length?`<div class="card" style="margin-bottom:12px"><b>Faltaram (${ausentes.length})</b>
+      <div class="muted" style="margin-top:6px">${ausentes.map(p=>`<a href="#" onclick="event.preventDefault();openPessoa('${p.id}')" style="color:inherit">${esc(p.nome)}</a>`).join(', ')}</div></div>`:''}
+    <button class="btn danger block" onclick="delEncontro('${id}')">Excluir encontro</button>
+  `);
+}
+function delEncontro(id){ if(!confirm('Excluir este encontro e a chamada dele?')) return; db.encontros=db.encontros.filter(e=>e.id!==id); save(); closeSheet(); toast('Encontro excluído'); }
+
+function textoRelatorio(e){
+  const d = parse(e.data);
+  const pres = (e.presentes||[]).map(person).filter(Boolean).sort(byName);
+  const vis = pres.filter(p=>p.tipo==='visitante' || p.primeiraVisita===e.data);
+  const regs = pres.filter(p=>!vis.includes(p));
+  const L = [];
+  L.push(`*RELATÓRIO · ${db.config.nome.toUpperCase()}*`);
+  L.push(`Igreja do Evangelho Pleno · Paragominas`);
+  L.push('');
+  L.push(`📅 ${DIAS[d.getDay()]}, ${fmt(e.data)}`);
+  if(db.config.lider) L.push(`👤 Líder: ${db.config.lider}`);
+  if(e.local) L.push(`🏠 Local: ${e.local}${e.anfitriao?' (anfitrião: '+e.anfitriao+')':''}`);
+  if(e.tema) L.push(`📖 Tema: ${e.tema}${e.texto?' — '+e.texto:''}`);
+  if(e.ministrou) L.push(`🎤 Ministrou: ${e.ministrou}`);
+  if(e.louvor) L.push(`🎸 Louvor: ${e.louvor}`);
+  L.push('');
+  L.push(`👥 *Presentes: ${pres.length}*`);
+  L.push(`• Membros/frequentadores: ${regs.length}`);
+  L.push(`• Visitantes: ${vis.length}`);
+  if(vis.length) L.push(`🆕 Visitantes: ${vis.map(p=>p.nome).join(', ')}`);
+  if(e.oferta) L.push(`💰 Oferta: ${money(String(e.oferta).replace(',','.'))}`);
+  if(e.obs){ L.push(''); L.push(`📝 ${e.obs}`); }
+  L.push(''); L.push('*Lista de presença:*');
+  pres.forEach((p,i)=> L.push(`${i+1}. ${p.nome}${vis.includes(p)?' (visitante)':''}`));
+  return L.join('\n');
+}
+function openRelatorio(id){
+  const e = db.encontros.find(x=>x.id===id);
+  const txt = textoRelatorio(e);
+  const sup = waNumber(db.config.supervisor);
+  sheet('Relatório', `<div class="report" id="rel">${esc(txt)}</div>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn wa" onclick="enviarRel('${id}')">Enviar pelo WhatsApp${sup?' ao supervisor':''}</button>
+      <button class="btn light" onclick="copiar('${id}')">Copiar</button>
+    </div>
+    ${!sup?'<div class="tiny" style="margin-top:8px">Dica: cadastre o WhatsApp do supervisor/pastor em ⚙️ para enviar direto a ele.</div>':''}
+    <button class="btn ghost block" style="margin-top:8px" onclick="openEncontro('${id}')">← Voltar</button>`);
+}
+function marcarEnviado(id){ const e=db.encontros.find(x=>x.id===id); e.enviado=true; save(); }
+function enviarRel(id){
+  const txt = textoRelatorio(db.encontros.find(x=>x.id===id)); const sup = waNumber(db.config.supervisor);
+  marcarEnviado(id);
+  window.open(`https://wa.me/${sup}?text=${encodeURIComponent(txt)}`, '_blank');
+}
+async function copiar(id){
+  const txt = textoRelatorio(db.encontros.find(x=>x.id===id));
+  try{ await navigator.clipboard.writeText(txt); toast('Relatório copiado ✓'); marcarEnviado(id); }
+  catch(e){ const r=document.createRange(); r.selectNodeContents($('#rel')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selecionado: toque em copiar'); }
+}
+
+/* ================= ORAÇÃO ================= */
+function nomeOracao(o){ const p=o.pessoa&&person(o.pessoa); return p?p.nome:(o.nomeLivre||'Pedido geral'); }
+function vOracao(){
+  const f = state.filtroOracao;
+  const lista = db.oracoes.filter(o=> f==='respondido' ? o.status==='respondido' : o.status!=='respondido').sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  const chip = (k,l)=>`<button class="chip ${f===k?'on':''}" onclick="state.filtroOracao='${k}';render()">${l}</button>`;
+  return `<div class="chips">${chip('orando','🙏 Orando')}${chip('respondido','✅ Respondidos')}</div>
+  ${f==='orando' && lista.some(o=>!o.sigiloso) ? `<button class="btn light block" style="margin-bottom:12px" onclick="compartilharOracao()">Compartilhar lista com o grupo</button>`:''}
+  ${lista.length ? lista.map(o=>`<button class="item" onclick="openOracao('${o.id}')" style="display:block">
+    <div class="row"><b class="grow ellipsis">${esc(nomeOracao(o))}</b>${o.sigiloso?'<span class="badge">🔒 sigiloso</span>':''}<span class="tiny">${fmtShort(o.data)}</span></div>
+    <div class="muted" style="margin-top:4px">${esc(o.pedido)}</div>${o.testemunho?`<div style="margin-top:6px;color:var(--ok)">✨ ${esc(o.testemunho)}</div>`:''}</button>`).join('')
+  : `<div class="card empty">${f==='respondido'?'<b>Nenhum pedido respondido ainda</b>Quando Deus responder, marque aqui para lembrar o testemunho.':'<b>Nenhum pedido de oração</b>Toque no <b>+</b> para registrar.'}</div>`}`;
+}
+function formOracao(id, pessoa){
+  const o = id ? db.oracoes.find(x=>x.id===id) : {data:today(), pessoa:pessoa||''};
+  const ps = ativos().sort(byName).map(p=>`<option value="${p.id}" ${p.id===o.pessoa?'selected':''}>${esc(p.nome)}</option>`).join('');
+  sheet(id?'Editar pedido':'Novo pedido de oração', `
+  <form id="fo" onsubmit="event.preventDefault();saveOracao(${id?`'${id}'`:'null'})">
+    <label class="f"><span>Por quem</span><select name="pessoa"><option value="">Outra pessoa / pedido geral</option>${ps}</select></label>
+    <label class="f"><span>Nome (se não estiver na lista)</span><input name="nomeLivre" value="${esc(o.nomeLivre)}" placeholder="ex.: mãe do Carlos"></label>
+    <label class="f"><span>Pedido *</span><textarea name="pedido" required>${esc(o.pedido)}</textarea></label>
+    <label class="f"><span>Data</span><input type="date" name="data" value="${esc(o.data)}"></label>
+    <label class="check"><input type="checkbox" name="sigiloso" ${o.sigiloso?'checked':''}> 🔒 Sigiloso (não entra na lista compartilhada)</label>
+    <button class="btn block">Salvar</button>
+  </form>`);
+}
+function saveOracao(id){
+  const d = formData('fo'); d.sigiloso = !!document.querySelector('#fo [name=sigiloso]').checked; if(!d.pedido) return;
+  if(id) Object.assign(db.oracoes.find(x=>x.id===id), d);
+  else db.oracoes.push({id:uid(), status:'orando', ...d});
+  save(); toast('Pedido salvo 🙏'); closeSheet(); if(tab!=='oracao'&&d.pessoa) openPessoa(d.pessoa);
+}
+function openOracao(id){
+  const o = db.oracoes.find(x=>x.id===id);
+  sheet(esc(nomeOracao(o)), `
+    <div class="card" style="margin-bottom:12px"><div class="tiny">${fmt(o.data)} ${o.sigiloso?'· 🔒 sigiloso':''}</div><div style="margin-top:4px">${esc(o.pedido).replace(/\n/g,'<br>')}</div>
+    ${o.status==='respondido'?`<div style="margin-top:10px;color:var(--ok)"><b>✅ Respondido em ${fmt(o.respondidoEm)}</b>${o.testemunho?'<br>'+esc(o.testemunho):''}</div>`:''}</div>
+    ${o.status!=='respondido' ? `<form id="fr" class="card" style="margin-bottom:12px" onsubmit="event.preventDefault();responder('${id}')">
+      <label class="f"><span>Testemunho (opcional)</span><textarea name="testemunho" placeholder="Como Deus respondeu?"></textarea></label>
+      <button class="btn block" style="background:var(--ok)">✅ Deus respondeu!</button></form>`
+    : `<button class="btn light block" style="margin-bottom:8px" onclick="reabrir('${id}')">Voltar para “orando”</button>`}
+    <div class="btns"><button class="btn ghost" onclick="formOracao('${id}')">Editar</button><button class="btn danger" onclick="delOracao('${id}')">Excluir</button></div>`);
+}
+function responder(id){ const o=db.oracoes.find(x=>x.id===id); o.status='respondido'; o.respondidoEm=today(); o.testemunho=formData('fr').testemunho; save(); toast('Glória a Deus! 🙌'); closeSheet(); }
+function reabrir(id){ const o=db.oracoes.find(x=>x.id===id); o.status='orando'; save(); openOracao(id); }
+function delOracao(id){ if(!confirm('Excluir este pedido?')) return; db.oracoes=db.oracoes.filter(o=>o.id!==id); save(); closeSheet(); }
+function compartilharOracao(){
+  const l = db.oracoes.filter(o=>o.status!=='respondido' && !o.sigiloso);
+  const txt = `🙏 *Pedidos de oração · ${db.config.nome}*\n\n` + l.map(o=>`• *${first(nomeOracao(o))}*: ${o.pedido}`).join('\n') + `\n\n"Orai uns pelos outros." Tg 5:16`;
+  if(navigator.share) navigator.share({text:txt}).catch(()=>{});
+  else window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`,'_blank');
+}
+
+/* ================= CONFIGURAÇÕES & BACKUP ================= */
+function openConfig(){
+  const c = db.config;
+  sheet('Configurações', `
+  <form id="fc" onsubmit="event.preventDefault();saveConfig()">
+    <label class="f"><span>Nome da célula</span><input name="nome" value="${esc(c.nome)}"></label>
+    <label class="f"><span>Líder</span><input name="lider" value="${esc(c.lider)}"></label>
+    <div class="f2">
+      <label class="f"><span>Dia do encontro</span><select name="dia">${DIAS.map((d,i)=>`<option value="${i}" ${String(i)===String(c.dia)?'selected':''}>${d}</option>`).join('')}</select></label>
+      <label class="f"><span>Horário</span><input type="time" name="horario" value="${esc(c.horario)}"></label>
+    </div>
+    <label class="f"><span>Endereço padrão do encontro</span><input name="endereco" value="${esc(c.endereco)}"></label>
+    <label class="f"><span>Anfitrião padrão</span><input name="anfitriao" value="${esc(c.anfitriao)}"></label>
+    <label class="f"><span>WhatsApp do supervisor/pastor (para relatórios)</span><input name="supervisor" type="tel" inputmode="tel" value="${esc(c.supervisor)}"></label>
+    <button class="btn block">Salvar</button>
+  </form>
+
+  <h3 class="sec-title">Mudança de data</h3>
+  <div class="card">
+    <div class="muted" style="margin-bottom:10px">Para semanas como Natal e Ano Novo. Vale só para aquela semana; depois o app volta sozinho para o dia normal.</div>
+    ${c.especial && c.especial.data && (c.especial.data >= today() || (c.especial.substitui||'') >= today()) ? `<div style="margin-bottom:10px"><b>${c.especial.cancelado?'Sem célula em':'Encontro remarcado para'} ${DIAS[parse(c.especial.data).getDay()]}, ${fmt(c.especial.data)}</b>${!c.especial.cancelado&&c.especial.hora?' às '+esc(c.especial.hora):''}${c.especial.obs?'<div class="muted">'+esc(c.especial.obs)+'</div>':''}</div>
+      <button class="btn ghost block" onclick="limparEspecial()">Voltar ao dia normal</button>` : `
+    <form id="fx" onsubmit="event.preventDefault();saveEspecial()">
+      <div class="f2"><label class="f"><span>Nova data</span><input type="date" name="data" required min="${today()}"></label>
+      <label class="f"><span>Horário</span><input type="time" name="hora" value="${esc(c.horario)}"></label></div>
+      <label class="f"><span>Local (se mudar)</span><input name="local" placeholder="${esc(c.endereco)}"></label>
+      <label class="f"><span>Motivo / aviso</span><input name="obs" placeholder="ex.: Culto de Natal na igreja"></label>
+      <label class="check"><input type="checkbox" name="cancelado"> Não haverá célula nesta data</label>
+      <button class="btn light block">Salvar mudança</button>
+    </form>`}
+  </div>
+
+  <h3 class="sec-title">Segurança</h3>
+  <div class="card stack">
+    <div class="muted">Uma senha numérica (PIN) para abrir o app, caso alguém pegue seu celular.</div>
+    <div class="btns">${c.pinHash ? `<button class="btn light" onclick="definirPin()">Trocar PIN</button><button class="btn ghost" onclick="tirarPin()">Remover PIN</button>` : `<button class="btn dark" onclick="definirPin()">Criar PIN</button>`}</div>
+  </div>
+
+  <h3 class="sec-title">Backup</h3>
+  <div class="card stack">
+    <div class="muted">Os dados ficam guardados só neste celular. Faça backup com frequência e guarde o arquivo no Google Drive ou mande para você mesmo no WhatsApp. ${c.lastBackup?`<br>Último backup: <b>${fmt(c.lastBackup)}</b>`:''}</div>
+    <button class="btn block" onclick="exportar()">💾 Salvar backup agora</button>
+    <label class="btn ghost block" style="cursor:pointer">📂 Restaurar de um backup<input type="file" accept=".json,application/json" hidden onchange="importar(this.files[0])"></label>
+  </div>
+  <button class="btn danger block" style="margin-top:20px" onclick="apagarTudo()">Apagar todos os dados</button>
+  <div class="tiny" style="text-align:center;margin-top:16px">Célula Recomeço · versão 1.0<br>“Se alguém está em Cristo, nova criatura é.” 2Co 5:17</div>`);
+}
+function saveEspecial(){ const d=formData('fx'); d.cancelado=!!document.querySelector('#fx [name=cancelado]').checked; d.substitui=iso(proximoRegular(new Date(parse(d.data).getTime()-3*864e5))); db.config.especial=d; save(); toast('Mudança salva ✓'); openConfig(); }
+function limparEspecial(){ db.config.especial=null; save(); toast('De volta ao dia normal'); openConfig(); }
+function saveConfig(){ Object.assign(db.config, formData('fc')); save(); toast('Configurações salvas ✓'); closeSheet(); }
+function definirPin(){
+  const p = prompt('Digite um PIN de 4 a 6 números:'); if(p===null) return;
+  if(!/^\d{4,6}$/.test(p)) return alert('O PIN precisa ter de 4 a 6 números.');
+  if(prompt('Digite o PIN de novo para confirmar:')!==p) return alert('Os PINs não conferem.');
+  db.config.pinHash = hashPin(p); save(); toast('PIN criado 🔒'); openConfig();
+}
+function tirarPin(){ if(!confirm('Remover o PIN?')) return; db.config.pinHash=''; save(); openConfig(); }
+async function exportar(){
+  const nome = `recomeco-backup-${today()}.json`;
+  const blob = new Blob([JSON.stringify(db,null,1)], {type:'application/json'});
+  const file = new File([blob], nome, {type:'application/json'});
+  db.config.lastBackup = today(); save();
+  if(navigator.canShare && navigator.canShare({files:[file]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)){
+    try{ await navigator.share({files:[file], title:'Backup Célula Recomeço'}); toast('Backup pronto ✓'); openConfig(); return; }catch(e){ if(e.name==='AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('Backup baixado ✓'); openConfig();
+}
+function importar(f){
+  if(!f) return; const r = new FileReader();
+  r.onload = () => { try{
+      const d = JSON.parse(r.result); if(!Array.isArray(d.membros)) throw 0;
+      if(!confirm(`Restaurar backup com ${d.membros.length} pessoas e ${(d.encontros||[]).length} encontros? Os dados atuais serão substituídos.`)) return;
+      const b=blank(); db = {...b, ...d, config:{...b.config, ...(d.config||{})}}; save(); toast('Backup restaurado ✓'); closeSheet();
+    }catch(e){ alert('Esse arquivo não parece ser um backup da Célula Recomeço.'); } };
+  r.readAsText(f);
+}
+function apagarTudo(){
+  if(!confirm('Apagar TODOS os dados deste celular? Isso não pode ser desfeito.')) return;
+  if(prompt('Para confirmar, digite APAGAR')!=='APAGAR') return;
+  db = blank(); save(); closeSheet(); toast('Dados apagados');
+}
+
+/* ================= BLOQUEIO ================= */
+function lock(){
+  if(!db.config.pinHash || sessionStorage.getItem('ok')) return render();
+  const l = document.createElement('div'); l.className='lock';
+  l.innerHTML = `<img src="icons/icon-256.png" alt=""><div style="font:400 30px var(--head);letter-spacing:.06em">CÉLULA RECOMEÇO</div>
+    <input type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autofocus><div class="tiny" style="color:#e8d5bf;min-height:18px" id="lm"></div>`;
+  document.body.appendChild(l);
+  const i = l.querySelector('input');
+  i.oninput = () => { if(i.value.length>=4 && hashPin(i.value)===db.config.pinHash){ sessionStorage.setItem('ok','1'); l.remove(); render(); }
+    else if(i.value.length===6){ l.querySelector('#lm').textContent='PIN incorreto'; i.value=''; } };
+  i.onkeydown = e => { if(e.key==='Enter'){ l.querySelector('#lm').textContent='PIN incorreto'; i.value=''; } };
+  setTimeout(()=>i.focus(),100);
+}
+
+/* ================= PWA ================= */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+lock();
+</script>
+</body>
+</html>
