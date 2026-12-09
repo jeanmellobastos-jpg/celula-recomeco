@@ -37,6 +37,7 @@
 <div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
 
 <script src="biblia.js"></script>
+<script src="relatorio.js"></script>
 <script>
 /* ================= DADOS ================= */
 const KEY = 'recomeco_v1';
@@ -159,6 +160,9 @@ function vInicio(){
   if(db.membros.length && (!db.config.lastBackup || daysBetween(db.config.lastBackup, hoje) > 14))
     alerts.push({ic:'💾', t:'Faça um backup dos dados', s: db.config.lastBackup ? `Último backup: ${fmt(db.config.lastBackup)}` : 'Você ainda não fez nenhum backup.', a:'openConfig()'});
 
+  encontrosOrd().filter(e=>!e.concluida && e.data<=hoje && daysBetween(e.data,hoje)<=21).forEach(e=>
+    alerts.unshift({ic:'✅', t:`Faça o check da reunião de ${fmtShort(e.data)}`, s:'Membros, visitantes e quem aceitou Jesus.', a:`formCheck('${e.id}')`}));
+
   const aniv = aniversariantes();
   const vd = BIBLIA.doDia();
   return `
@@ -166,12 +170,15 @@ function vInicio(){
   <div class="card hero">
     ${encHoje ? `<div class="k">Encontro de hoje</div><div class="v">${(encHoje.presentes||[]).length} presentes</div>
       <div style="opacity:.85">${esc(encHoje.tema||'Sem tema')}</div>
-      <button class="btn block light" onclick="openChamada('${encHoje.id}')">Continuar chamada</button>`
+      <div class="btns"><button class="btn light" onclick="openChamada('${encHoje.id}')">Chamada</button>
+      <button class="btn light" onclick="formCheck('${encHoje.id}')">${encHoje.concluida?'✅ Check feito':'✅ Concluir reunião'}</button></div>`
     : `${prox.semCelula?`<div class="badge warn" style="margin-bottom:8px">Sem célula em ${fmtShort(prox.semCelula)}${prox.obs?' · '+esc(prox.obs):''}</div>`:''}
       <div class="k">Próximo encontro${prox.especial?' · data especial':''}</div><div class="v">${DIAS[prox.d.getDay()]}, ${pad(prox.d.getDate())}/${pad(prox.d.getMonth()+1)}</div>
       <div style="opacity:.85">às ${esc(prox.hora||'--:--')}${prox.local?' · '+esc(prox.local):''}${prox.especial&&prox.obs?'<br>'+esc(prox.obs):''}</div>
-      <button class="btn block light" onclick="formEncontro()">${iso(prox.d)===hoje?'Iniciar encontro de hoje':'Registrar um encontro'}</button>`}
+      <div class="btns"><button class="btn light" onclick="formEncontro()">${iso(prox.d)===hoje?'Iniciar chamada':'Fazer chamada'}</button>
+      <button class="btn light" onclick="formCheck()">✅ Check rápido</button></div>`}
   </div>
+  ${(()=>{ const r = REL.resumo(db.config, db.membros, db.encontros, REL.mesAtual()); return `<button class="item" style="margin-top:10px" onclick="openMensal()"><div class="ic" style="font-size:22px">📊</div><div class="grow"><b>Relatório de ${MESES[new Date().getMonth()]}</b><div class="muted">${r.reunioes}/${r.previstas} reuniões · ${r.totalVisitantes} visitantes · ${r.decisoes.length} decisões</div></div><span class="tiny">ver →</span></button>`; })()}
 
   <div class="stats" style="margin-top:10px">
     <div class="card stat"><div class="n">${regulares().length}</div><div class="l">membros e frequentadores</div></div>
@@ -258,6 +265,10 @@ function openPessoa(id){
       ${(m.etapa||0)<ETAPAS.length-1?`<button class="btn sm" onclick="etapa('${id}',1)">Avançar ✓</button>`:''}
       <button class="btn sm dark" onclick="tornarFrequentador('${id}')">Passou a frequentar</button></div></div>` : ''}
 
+    ${m.tipo!=='visitante' && m.ativo!==false ? (()=>{ const noApp = window.devTab && devTab.noApp ? devTab.noApp(m.nome) : null;
+      return `<div class="card row" style="margin-bottom:12px"><div class="grow"><b>App da célula</b><div class="tiny">${noApp?'✅ Já entrou na área do membro':m.convidado?`Convidado em ${fmt(m.convidado)}`:'Ainda não foi convidado'}</div></div>
+      ${noApp?'':`<button class="btn sm ${m.convidado?'light':''}" onclick="convidarApp('${id}')">📲 ${m.convidado?'Reenviar':'Convidar'}</button>`}</div>`; })() : ''}
+
     <div class="card" style="margin-bottom:12px">
       <div class="row"><b class="grow">Presença nos últimos encontros</b>${fr!==null?`<span class="badge">${fr}%</span>`:''}</div>
       ${h.length ? `<div class="dots" style="margin-top:10px">${h.map(x=>`<span class="dot ${x.p?'p':'f'}" title="${fmt(x.data)}"></span>`).join('')}</div>
@@ -274,6 +285,15 @@ function openPessoa(id){
     <button class="btn ghost" onclick="toggleAtivo('${id}')">${m.ativo===false?'Reativar':'Marcar como inativo'}</button></div>
     <button class="btn danger block" style="margin-top:8px" onclick="delPessoa('${id}')">Excluir cadastro</button>
   `);
+}
+function convidarApp(id){
+  const m=person(id), tel=waNumber(m.tel);
+  const cod = window.devTab && devTab.codigoAtual ? devTab.codigoAtual() : '';
+  if(!cod){ alert('Para ver o código de acesso, abra a aba Publicar e entre com a sua conta Google de líder.'); return go('devocionais'); }
+  const link = new URL('membros.html', location.href).href;
+  const txt = `Paz, ${first(m.nome)}! 🙏\n\nA ${db.config.nome} agora tem a *Área do Membro* no celular: avisos, próximos encontros, versículo do dia e devocionais.\n\n1️⃣ Abra: ${link}\n2️⃣ Toque em *Entrar com Google* (ou use só o código)\n3️⃣ Código da célula: *${cod}*\n\nDepois toque nos ⋮ do navegador e em “Adicionar à tela inicial”.`;
+  m.convidado=today(); save();
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(txt)}`,'_blank'); openPessoa(id);
 }
 function etapa(id, d){ const m=person(id); m.etapa=Math.max(0,Math.min(ETAPAS.length-1,(m.etapa||0)+d)); save(); openPessoa(id); }
 function tornarFrequentador(id){ const m=person(id); if(!confirm(`${first(m.nome)} passa a ser frequentador da célula?`)) return; m.tipo='frequentador'; m.desde=m.desde||m.primeiraVisita||today(); save(); toast('Glória a Deus! 🙌'); openPessoa(id); }
@@ -351,11 +371,12 @@ function vVisitantes(){
 /* ================= ENCONTROS ================= */
 function vEncontros(){
   const es = encontrosOrd();
-  return es.length ? es.map(e=>{ const p=(e.presentes||[]); const v=p.filter(id=>{const x=person(id); return x&&(x.tipo==='visitante'||x.primeiraVisita===e.data);}).length;
+  return `<div class="btns" style="margin-bottom:12px"><button class="btn dark" onclick="openMensal()">📊 Relatório mensal</button><button class="btn light" onclick="formCheck()">✅ Check rápido</button></div>` +
+  (es.length ? es.map(e=>{ const n=REL.numeros(e, db.membros); const p={length:n.membros+n.visitantes}; const v=n.visitantes;
     const d=parse(e.data); return `<button class="item" onclick="openEncontro('${e.id}')"><div class="av" style="flex-direction:column;line-height:1"><b>${pad(d.getDate())}</b><span style="font-size:10px">${MESES[d.getMonth()].slice(0,3)}</span></div>
     <div class="grow"><b class="ellipsis" style="display:block">${esc(e.tema||'Encontro')}</b><div class="muted">${DIAS[d.getDay()]} · ${p.length} presentes${v?` · ${v} visitante(s)`:''}</div></div>
-    ${e.enviado?'<span class="badge ok">enviado</span>':''}</button>`; }).join('')
-  : `<div class="card empty"><b>Nenhum encontro registrado</b>Toque no <b>+</b> no dia do encontro para fazer a chamada.</div>`;
+    ${e.concluida?'<span class="badge ok">✅ check</span>':'<span class="badge warn">sem check</span>'}</button>`; }).join('')
+  : `<div class="card empty"><b>Nenhum encontro registrado</b>Toque no <b>+</b> no dia do encontro para fazer a chamada, ou use o <b>check rápido</b> depois da reunião.</div>`);
 }
 function formEncontro(id){
   const e = id ? db.encontros.find(x=>x.id===id) : {data:today(), local:db.config.endereco, anfitriao:db.config.anfitriao};
@@ -407,8 +428,110 @@ function openChamada(id){
       <button class="btn block light">+ Adicionar e marcar presente</button>
     </form>
     <div style="height:12px"></div>
-    <button class="btn block dark" onclick="openEncontro('${id}')">Concluir chamada →</button>
+    <button class="btn block dark" onclick="formCheck('${id}')">Concluir reunião (check) →</button>
+    <button class="btn ghost block" style="margin-top:8px" onclick="openEncontro('${id}')">Só salvar a chamada</button>
   `);
+}
+function marca(eid, pid, el){
+  const e = db.encontros.find(x=>x.id===eid); e.presentes = e.presentes||[];
+  const i = e.presentes.indexOf(pid); if(i>=0) e.presentes.splice(i,1); else e.presentes.push(pid);
+  save(); el.classList.toggle('on', i<0); el.querySelector('.box').textContent = i<0?'✓':'';
+  $('#cnt').textContent = `${e.presentes.length} presentes`;
+}
+function todos(eid){ const e=db.encontros.find(x=>x.id===eid); e.presentes=[...new Set([...(e.presentes||[]), ...regulares().map(p=>p.id)])]; save(); const st=$('#sheet').scrollTop; openChamada(eid); $('#sheet').scrollTop=st; }
+function novoVisitante(eid){
+  const d = formData('fv'); if(!d.nome) return;
+  const e = db.encontros.find(x=>x.id===eid);
+  const quem = d.origem && regulares().find(p=>p.nome===d.origem);
+  const v = {id:uid(), ativo:true, tipo:'visitante', etapa:0, nome:d.nome, tel:d.tel, origem:d.origem, responsavel: quem?quem.id:'', primeiraVisita:e.data, desde:e.data, criado:today()};
+  db.membros.push(v); e.presentes = [...(e.presentes||[]), v.id]; save(); toast(`${first(v.nome)} adicionado 🙌`);
+  openChamada(eid); $('#sheet').scrollTop = 1e6;
+}
+/* ================= CHECK DA REUNIÃO ================= */
+let chk = null;
+function formCheck(id){
+  let e = id ? db.encontros.find(x=>x.id===id) : null;
+  if(!id){ const ex = db.encontros.find(x=>x.data===today()); if(ex) e = ex; }
+  const n = e ? REL.numeros(e, db.membros) : {membros:'', visitantes:'', decisoes:[]};
+  chk = {id: e?e.id:null, decisoes: JSON.parse(JSON.stringify(e&&e.decisoes||[]))};
+  sheet('✅ Check da reunião', `
+  <div class="muted" style="margin-bottom:12px">Preencha logo depois que a célula terminar. Estes números vão para o relatório mensal.</div>
+  <form id="fk" onsubmit="event.preventDefault();saveCheck()">
+    <label class="f"><span>Data da reunião</span><input name="data" type="date" required value="${esc(e?e.data:today())}" ${e?'':''}></label>
+    <div class="f2">
+      <label class="f"><span>Nº de membros presentes</span><input name="qtdMembros" type="number" min="0" inputmode="numeric" required value="${esc(e&&e.concluida&&e.qtdMembros!==undefined?e.qtdMembros:n.membros)}"></label>
+      <label class="f"><span>Nº de visitantes</span><input name="qtdVisitantes" type="number" min="0" inputmode="numeric" required value="${esc(e&&e.concluida&&e.qtdVisitantes!==undefined?e.qtdVisitantes:n.visitantes)}"></label>
+    </div>
+    ${e&&(e.presentes||[]).length?'<div class="tiny" style="margin:-6px 0 12px">Números preenchidos a partir da chamada. Ajuste se precisar.</div>':''}
+    <h3 class="sec-title">Alguém aceitou Jesus? 🙌</h3>
+    <div id="decs"></div>
+    <button type="button" class="btn light block" onclick="addDecisao()">+ Adicionar pessoa que aceitou Jesus</button>
+    <label class="check" id="decAcomp"><input type="checkbox" name="acompanhar" checked> Colocar no acompanhamento de visitantes</label>
+    <div class="f2" style="margin-top:8px">
+      <label class="f"><span>Oferta (R$, opcional)</span><input name="oferta" inputmode="decimal" value="${esc(e&&e.oferta)}"></label>
+      <label class="f"><span>Tema (opcional)</span><input name="tema" value="${esc(e&&e.tema)}"></label>
+    </div>
+    <label class="f"><span>Observações / testemunhos</span><textarea name="obs">${esc(e&&e.obs)}</textarea></label>
+    <button class="btn block" style="background:var(--ok)">✅ Concluir reunião</button>
+  </form>`);
+  drawDecisoes();
+}
+function drawDecisoes(){
+  const box = $('#decs'); if(!box) return;
+  box.innerHTML = chk.decisoes.length ? chk.decisoes.map((d,i)=>`<div class="card" style="margin-bottom:8px;padding:10px 12px">
+    <div class="row"><b class="grow">Pessoa ${i+1}</b><button type="button" class="btn sm danger" onclick="chk.decisoes.splice(${i},1);drawDecisoes()">Remover</button></div>
+    <div class="f2" style="margin-top:8px"><label class="f" style="margin:0"><span>Nome *</span><input value="${esc(d.nome)}" oninput="chk.decisoes[${i}].nome=this.value" required></label>
+    <label class="f" style="margin:0"><span>Telefone</span><input type="tel" inputmode="tel" value="${esc(d.tel)}" oninput="chk.decisoes[${i}].tel=this.value"></label></div></div>`).join('')
+    : '<div class="tiny" style="margin-bottom:8px">Ninguém registrado nesta reunião.</div>';
+  const a = $('#decAcomp'); if(a) a.classList.toggle('hidden', !chk.decisoes.some(d=>!d.ja));
+}
+function addDecisao(){ chk.decisoes.push({nome:'', tel:''}); drawDecisoes(); const i=$('#decs').querySelectorAll('input'); if(i.length) i[i.length-2].focus(); }
+function saveCheck(){
+  const d = formData('fk'); const acomp = !!document.querySelector('#fk [name=acompanhar]')?.checked;
+  const decs = chk.decisoes.map(x=>({nome:(x.nome||'').trim(), tel:(x.tel||'').trim(), ...(x.ja?{ja:x.ja}:{})})).filter(x=>x.nome);
+  let e = chk.id && db.encontros.find(x=>x.id===chk.id);
+  if(!e){ e = db.encontros.find(x=>x.data===d.data); }
+  if(!e){ e = {id:uid(), presentes:[], data:d.data, local:db.config.endereco, anfitriao:db.config.anfitriao}; db.encontros.push(e); }
+  Object.assign(e, {data:d.data, qtdMembros:Number(d.qtdMembros)||0, qtdVisitantes:Number(d.qtdVisitantes)||0, oferta:d.oferta, obs:d.obs, concluida:true, concluidaEm:today()});
+  if(d.tema) e.tema = d.tema;
+  decs.forEach(x=>{
+    if(x.ja) return;
+    if(acomp){
+      let p = db.membros.find(m=>m.nome.trim().toLowerCase()===x.nome.toLowerCase());
+      if(!p){ p = {id:uid(), ativo:true, tipo:'visitante', etapa:4, nome:x.nome, tel:x.tel, origem:'Aceitou Jesus na célula', primeiraVisita:e.data, desde:e.data, conversao:e.data, criado:today()}; db.membros.push(p); }
+      else { p.conversao = p.conversao || e.data; if(p.tipo==='visitante') p.etapa = Math.max(p.etapa||0, 4); }
+      x.ja = p.id;
+    } else x.ja = 'sim';
+  });
+  e.decisoes = decs;
+  save(); chk = null;
+  toast(decs.length ? `Reunião concluída · ${decs.length} decisão(ões) 🙌` : 'Reunião concluída ✓');
+  openEncontro(e.id);
+}
+
+/* ================= RELATÓRIO MENSAL ================= */
+let mesRel = null;
+function openMensal(m){
+  mesRel = m || mesRel || REL.mesAtual();
+  const r = REL.resumo(db.config, db.membros, db.encontros, mesRel);
+  const sup = waNumber(db.config.supervisor);
+  sheet('Relatório mensal', `
+    <label class="f"><span>Mês</span><input type="month" value="${mesRel}" max="${REL.mesAtual()}" onchange="openMensal(this.value)"></label>
+    <div class="tiny" style="margin:-4px 0 12px">${esc(db.config.nome)} · ${REL.nomeMes(mesRel)}${r.checks<r.reunioes?` · <b style="color:var(--warn)">${r.reunioes-r.checks} reunião(ões) sem check</b>`:''}</div>
+    ${REL.html(r)}
+    <div class="btns" style="margin-top:14px">
+      <button class="btn wa" onclick="enviarMensal()">WhatsApp${sup?' ao supervisor':''}</button>
+      <button class="btn light" onclick="copiarTexto(REL.texto(REL.resumo(db.config, db.membros, db.encontros, mesRel), igrejaNome()))">Copiar</button>
+      <button class="btn ghost" onclick="REL.imprimir('Relatório '+db.config.nome+' · '+REL.nomeMes(mesRel), REL.html(REL.resumo(db.config, db.membros, db.encontros, mesRel)))">PDF / imprimir</button>
+    </div>`);
+}
+function enviarMensal(){
+  const txt = REL.texto(REL.resumo(db.config, db.membros, db.encontros, mesRel), igrejaNome());
+  window.open(`https://wa.me/${waNumber(db.config.supervisor)}?text=${encodeURIComponent(txt)}`, '_blank');
+}
+async function copiarTexto(txt){
+  try{ await navigator.clipboard.writeText(txt); toast('Copiado ✓'); }
+  catch(e){ prompt('Copie o texto:', txt); }
 }
 function marca(eid, pid, el){
   const e = db.encontros.find(x=>x.id===eid); e.presentes = e.presentes||[];
@@ -431,7 +554,7 @@ function openEncontro(id){
   const ausentes = regulares().filter(p=>(p.desde||'0000')<=e.data && !(e.presentes||[]).includes(p.id)).sort(byName);
   const d = parse(e.data);
   sheet(`${DIAS[d.getDay()]}, ${fmt(e.data)}`, `
-    <div class="card stack" style="margin-bottom:12px">
+    ${[e.tema,e.ministrou,e.louvor,e.anfitriao,e.lanche,e.oferta,e.obs].some(Boolean)?`<div class="card stack" style="margin-bottom:12px">
       ${e.tema?`<div><div class="tiny">Tema</div><b>${esc(e.tema)}</b>${e.texto?` <span class="muted">· ${esc(e.texto)}</span>`:''}</div>`:''}
       <div class="f2" style="margin:0">
         ${e.ministrou?`<div><div class="tiny">Ministrou</div>${esc(e.ministrou)}</div>`:''}
@@ -441,21 +564,26 @@ function openEncontro(id){
       </div>
       ${e.oferta?`<div><div class="tiny">Oferta</div>${money(String(e.oferta).replace(',','.'))}</div>`:''}
       ${e.obs?`<div><div class="tiny">Observações</div>${esc(e.obs).replace(/\n/g,'<br>')}</div>`:''}
-    </div>
+    </div>`:''}
+    ${e.concluida ? `<div class="card" style="margin-bottom:12px;border-color:#bcd8bf;background:#f1f8ef"><div class="row"><b class="grow" style="color:var(--ok)">✅ Reunião concluída</b><button class="btn sm ghost" onclick="formCheck('${id}')">Editar check</button></div>
+      <div class="muted" style="margin-top:6px">${e.qtdMembros||0} membros · ${e.qtdVisitantes||0} visitantes${(e.decisoes||[]).length?` · <b style="color:var(--ok)">${e.decisoes.length} aceitou(aram) Jesus</b>`:''}</div>
+      ${(e.decisoes||[]).map(x=>`<div class="tiny" style="margin-top:4px">🙌 ${esc(x.nome)}${x.tel?' · '+esc(x.tel):''}</div>`).join('')}</div>`
+    : `<button class="btn block" style="background:var(--ok);margin-bottom:12px" onclick="formCheck('${id}')">✅ Fazer o check desta reunião</button>`}
     <div class="btns" style="margin-bottom:12px">
       <button class="btn" onclick="openRelatorio('${id}')">📄 Relatório</button>
       <button class="btn light" onclick="openChamada('${id}')">Chamada</button>
       <button class="btn ghost" onclick="formEncontro('${id}')">Editar</button>
     </div>
-    <div class="card" style="margin-bottom:12px"><b>Presentes (${pres.length})</b>
-      <div class="muted" style="margin-top:6px">${pres.map(p=>esc(p.nome)+(p.tipo==='visitante'?' <span class="badge ok">visitante</span>':'')).join(', ')||'—'}</div></div>
-    ${ausentes.length?`<div class="card" style="margin-bottom:12px"><b>Faltaram (${ausentes.length})</b>
+    ${pres.length?`<div class="card" style="margin-bottom:12px"><b>Presentes (${pres.length})</b>
+      <div class="muted" style="margin-top:6px">${pres.map(p=>esc(p.nome)+(p.tipo==='visitante'?' <span class="badge ok">visitante</span>':'')).join(', ')}</div></div>`:'<div class="tiny" style="margin-bottom:12px">Sem chamada nominal nesta reunião (só o check).</div>'}
+    ${pres.length&&ausentes.length?`<div class="card" style="margin-bottom:12px"><b>Faltaram (${ausentes.length})</b>
       <div class="muted" style="margin-top:6px">${ausentes.map(p=>`<a href="#" onclick="event.preventDefault();openPessoa('${p.id}')" style="color:inherit">${esc(p.nome)}</a>`).join(', ')}</div></div>`:''}
     <button class="btn danger block" onclick="delEncontro('${id}')">Excluir encontro</button>
   `);
 }
 function delEncontro(id){ if(!confirm('Excluir este encontro e a chamada dele?')) return; db.encontros=db.encontros.filter(e=>e.id!==id); save(); closeSheet(); toast('Encontro excluído'); }
 
+const igrejaNome = () => 'Igreja do Evangelho Pleno · Paragominas';
 function textoRelatorio(e){
   const d = parse(e.data);
   const pres = (e.presentes||[]).map(person).filter(Boolean).sort(byName);
@@ -463,7 +591,7 @@ function textoRelatorio(e){
   const regs = pres.filter(p=>!vis.includes(p));
   const L = [];
   L.push(`*RELATÓRIO · ${db.config.nome.toUpperCase()}*`);
-  L.push(`Igreja do Evangelho Pleno · Paragominas`);
+  L.push(igrejaNome());
   L.push('');
   L.push(`📅 ${DIAS[d.getDay()]}, ${fmt(e.data)}`);
   if(db.config.lider) L.push(`👤 Líder: ${db.config.lider}`);
@@ -472,13 +600,15 @@ function textoRelatorio(e){
   if(e.ministrou) L.push(`🎤 Ministrou: ${e.ministrou}`);
   if(e.louvor) L.push(`🎸 Louvor: ${e.louvor}`);
   L.push('');
-  L.push(`👥 *Presentes: ${pres.length}*`);
-  L.push(`• Membros/frequentadores: ${regs.length}`);
-  L.push(`• Visitantes: ${vis.length}`);
+  const n = REL.numeros(e, db.membros);
+  L.push(`👥 *Presentes: ${n.membros + n.visitantes}*`);
+  L.push(`• Membros/frequentadores: ${n.membros}`);
+  L.push(`• Visitantes: ${n.visitantes}`);
   if(vis.length) L.push(`🆕 Visitantes: ${vis.map(p=>p.nome).join(', ')}`);
+  if(n.decisoes.length) L.push(`🙌 Aceitaram Jesus: ${n.decisoes.map(x=>x.nome+(x.tel?' ('+x.tel+')':'')).join(', ')}`);
   if(e.oferta) L.push(`💰 Oferta: ${money(String(e.oferta).replace(',','.'))}`);
   if(e.obs){ L.push(''); L.push(`📝 ${e.obs}`); }
-  L.push(''); L.push('*Lista de presença:*');
+  if(pres.length){ L.push(''); L.push('*Lista de presença:*'); }
   pres.forEach((p,i)=> L.push(`${i+1}. ${p.nome}${vis.includes(p)?' (visitante)':''}`));
   return L.join('\n');
 }

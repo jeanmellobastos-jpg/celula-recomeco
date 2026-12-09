@@ -367,6 +367,9 @@ window.devTab = {
   addDia() { S.edit.dias.push(novoDia()); editor(S.edit.dias.length - 1); setTimeout(() => { const s = document.getElementById('sheet'); s.scrollTop = s.scrollHeight; }, 60); },
   delDia(i) { if (!confirm(`Remover o dia ${i + 1}?`)) return; S.edit.dias.splice(i, 1); if (!S.edit.dias.length) S.edit.dias.push(novoDia()); editor(); },
   _separar: separar,
+  codigoAtual: () => S.acesso,
+  noApp(nome) { if (S.lider !== true) return null; const n = x => (x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim().split(/\s+/).slice(0, 2).join(' ');
+    return S.membros.some(m => n(m.nome) === n(nome)); },
   aviso, salvarAviso, avisarAviso, excluirAviso, info, salvarInfo, sincronizar,
 };
 repaint();
