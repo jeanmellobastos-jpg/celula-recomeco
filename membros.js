@@ -118,7 +118,7 @@ function telaDia(d, k) {
   view(`<button class="back" onclick="location.hash='#dev/${d.id}'">← ${esc(d.titulo)}</button>
     <div class="tiny" style="text-transform:uppercase;letter-spacing:.1em">Dia ${k} de ${n}</div>
     <h2 class="sec-title" style="margin:4px 0 14px;font-size:30px">${esc(x.tema || 'Dia ' + k)}</h2>
-    ${x.leitura ? `<div class="card" style="margin-bottom:10px"><div class="dlabel">Leitura</div><div style="font-weight:700">${esc(x.leitura)}</div>
+    ${x.leitura || x.versiculo ? `<div class="card" style="margin-bottom:10px"><div class="dlabel">Versículo do dia</div>${x.versiculo ? `<div style="font-style:italic;font-size:17px;line-height:1.5;margin-bottom:6px">“${esc(x.versiculo.replace(/^[“"]|[”"]$/g, ''))}”</div>` : ''}<div style="font-weight:700">${esc(x.leitura)}</div>
       ${url ? `<a class="btn sm light" style="margin-top:10px" href="${url}" target="_blank" rel="noopener">📖 Ler na Bíblia NVI</a>` : ''}</div>` : ''}
     ${bloco('Reflexão', x.reflexao)}${bloco('Oração', x.oracao)}${bloco('Desafio de hoje', x.desafio)}
     <div style="height:8px"></div>

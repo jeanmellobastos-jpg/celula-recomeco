@@ -5,8 +5,8 @@ import { quandoLogar, entrarGoogle, sair, db, doc, getDoc, getDocs, setDoc, dele
 
 const S = { user: null, lider: null, carregando: false, erro: '', acesso: '', devs: [], membros: [], edit: null };
 const LINK = new URL('membros.html', location.href).href;
-const CAMPOS = [['tema', 'Tema do dia'], ['leitura', 'Leitura bíblica'], ['reflexao', 'Reflexão'], ['oracao', 'Oração'], ['desafio', 'Desafio / prática']];
-const novoDia = () => ({ tema: '', leitura: '', reflexao: '', oracao: '', desafio: '' });
+const CAMPOS = [['tema', 'Tema do dia'], ['versiculo', 'Versículo (texto)'], ['leitura', 'Referência bíblica'], ['reflexao', 'Reflexão'], ['oracao', 'Oração'], ['desafio', 'Desafio / prática']];
+const novoDia = () => ({ tema: '', versiculo: '', leitura: '', reflexao: '', oracao: '', desafio: '' });
 const repaint = () => { if (tab === 'devocionais' && document.getElementById('overlay').classList.contains('hidden')) render(); };
 
 quandoLogar(async u => {
@@ -123,6 +123,7 @@ function editor(abrirDia) {
     <details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700">📋 Colar texto pronto (mais rápido)</summary>
       <div class="muted" style="margin:10px 0 6px">Cole o devocional inteiro. Cada dia começa com “Dia 1”, “Dia 2”… e as partes podem ter estes nomes:</div>
       <div class="help">Dia 1: Tema do dia
+Versículo: texto do versículo
 Leitura: João 3:16-18
 Reflexão: texto da reflexão…
 (pode ter vários parágrafos)
@@ -145,7 +146,7 @@ function diaEditor(d, i, aberto) {
     <div class="btns" style="margin-bottom:12px"><button class="btn sm danger" onclick="devTab.delDia(${i})">Remover este dia</button></div></details>`;
 }
 
-const LAB = { tema: 'tema', titulo: 'tema', 'título': 'tema', leitura: 'leitura', texto: 'leitura', 'texto bíblico': 'leitura', 'versículo': 'leitura', versiculo: 'leitura',
+const LAB = { tema: 'tema', titulo: 'tema', 'título': 'tema', leitura: 'leitura', texto: 'leitura', 'texto bíblico': 'leitura', 'referência': 'leitura', referencia: 'leitura', 'versículo': 'versiculo', versiculo: 'versiculo',
   'base bíblica': 'leitura', 'reflexão': 'reflexao', reflexao: 'reflexao', mensagem: 'reflexao', 'meditação': 'reflexao', meditacao: 'reflexao', palavra: 'reflexao',
   'oração': 'oracao', oracao: 'oracao', desafio: 'desafio', 'prática': 'desafio', pratica: 'desafio', 'aplicação': 'desafio', aplicacao: 'desafio', 'ação': 'desafio' };
 function separar(txt) {
@@ -221,7 +222,7 @@ function verDia(id, i) {
   const d = S.devs.find(x => x.id === id), x = d.dias[i];
   const url = BIBLIA.link(x.leitura);
   sheet(`Dia ${i + 1}`, `${x.tema ? `<h3 class="sec-title" style="margin-top:0">${esc(x.tema)}</h3>` : ''}
-    ${x.leitura ? `<div class="card" style="margin-bottom:10px"><div class="dlabel">Leitura</div>${esc(x.leitura)}${url ? `<div style="margin-top:8px"><a class="btn sm light" href="${url}" target="_blank" rel="noopener">Ler na NVI →</a></div>` : ''}</div>` : ''}
+    ${x.leitura || x.versiculo ? `<div class="card" style="margin-bottom:10px"><div class="dlabel">Versículo</div>${x.versiculo ? `<div style="font-style:italic">“${esc(x.versiculo)}”</div>` : ''}<b>${esc(x.leitura)}</b>${url ? `<div style="margin-top:8px"><a class="btn sm light" href="${url}" target="_blank" rel="noopener">Ler na NVI →</a></div>` : ''}</div>` : ''}
     ${['reflexao', 'oracao', 'desafio'].filter(k => x[k]).map(k => `<div class="card" style="margin-bottom:10px"><div class="dlabel">${{ reflexao: 'Reflexão', oracao: 'Oração', desafio: 'Desafio' }[k]}</div><div class="dtext">${esc(x[k])}</div></div>`).join('')}
     <div class="btns"><button class="btn ghost" onclick="devTab.abrir('${id}')">← Voltar</button><button class="btn light" onclick="devTab.editar('${id}');setTimeout(()=>document.querySelectorAll('details.dia')[${i}]?.setAttribute('open',''),50)">Editar</button></div>`);
 }
